@@ -234,6 +234,10 @@ async function kidStart(){
     if(e.code==='permission-denied'){ LS.del('fam'); FAM=null; started=false; return pairView('Telefon už není spárovaný. Požádej tátu o nový kód.') }
   }
   onSnapshot(doc(db,'families',FAM,'config','settings'), s=>{ if(s.exists()) CFG=Object.assign({thr:80,per:5,cap:30},s.data()); if(VIEW==='home') home() }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'kid','state'), s=>{
+    const d=s.exists()?s.data():null; if(!d) return;
+    if(((d.reset&&d.reset.n)||0) > ((S.reset&&S.reset.n)||0)){ delete d.updated; S=Object.assign(fresh(),d); LS.set('state',JSON.stringify(S)); dayCheck(); chips(); if(VIEW!=='game') home() }
+  }, ()=>{});
   onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ PEND=q.docs.map(d=>d.data()); if(VIEW==='home') home() }, ()=>{});
   dayCheck(); chips(); home();
 }
@@ -279,7 +283,7 @@ function coach(note){
 <h2>Žádosti o odměnu</h2>${REQ.length?`<div class="list">${REQ.map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b><div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: Štěpán → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
 <h2>Dnes</h2><div class="panel">${k?`<p>Trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} jízd · vydělal <b>${earnedToday}/${CFG.cap} min</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:'<p class="mut">Štěpán zatím nejel.</p>'}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
-${trails.map(tr=>`<h2>${esc(tname(tr))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Jízd</th><th class="n">Nejlepší</th></tr></thead><tbody>${Object.entries(EX).map(([e,x])=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${x.n}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td></tr>` }).join('')}</tbody></table></div>`).join('')}
+${trails.map(tr=>`<h2>${esc(tname(tr))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Jízd</th><th class="n">Nejlepší</th><th></th></tr></thead><tbody>${Object.entries(EX).map(([e,x])=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${x.n}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td><td class="n">${s.plays?`<button class="mini" data-act="rst" data-scope="ex" data-t="${tr}" data-ex="${e}">Vynulovat</button>`:''}</td></tr>` }).join('')}</tbody></table>${k&&Object.keys(k.stats.ex).some(x=>x.startsWith(tr+':'))?`<div class="row"><button class="btn sec" data-act="rst" data-scope="trail" data-t="${tr}">Vynulovat celý trail</button></div>`:''}</div>`).join('')}
 ${k&&k.stats.ex['ALL:zavod']?`<h2>Velký závod</h2><div class="panel"><p>${k.stats.ex['ALL:zavod'].plays} jízd · nejlepší ${k.stats.ex['ALL:zavod'].best} %</p></div>`:''}
 <h2>Slova, ve kterých chybuje</h2><div class="panel">${words.length?`<table><tbody>${words.map(w=>`<tr><td>${esc(w[0])}</td><td class="n">${esc(w[1])}×</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Zatím žádné chyby.</p>'}</div>
 <h2>Pravidla odměn</h2><form id="fset" class="panel"><label for="s1">Minimální úspěšnost pro minuty (%)</label><input id="s1" type="number" min="50" max="100" value="${CFG.thr}">
@@ -289,7 +293,7 @@ ${k&&k.stats.ex['ALL:zavod']?`<h2>Velký závod</h2><div class="panel"><p>${k.st
 <h2>Úvodní obrázek</h2><p class="mut small">Ukáže se Štěpánovi při každém otevření aplikace.</p><div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${WELCOME?`<img class="thumb" src="${safeImg(WELCOME)}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>Při otevření aplikace</b><br><span class="small mut">${WELCOME?'Obrázek nahrán':'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${WELCOME?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="welcome" hidden></label>${WELCOME?'<button class="btn sec" data-act="rwdel" data-t="welcome">Odebrat</button>':''}</div>
 <h2>Odměny za traily</h2><p class="mut small">Obrázek se Štěpánovi ukáže, až na daném trailu dá závod. Ukládá se jen do vaší databáze, ne na GitHub.</p><div class="list">${[...TRAILS.map(t=>t[0]),'ALL'].map(t=>{ const im=RW[t]; return `<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${im?`<img class="thumb" src="${safeImg(im)}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>${esc(tname(t))}</b><br><span class="small mut">${im?'Obrázek nahrán':'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${im?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="${t}" hidden></label>${im?`<button class="btn sec" data-act="rwdel" data-t="${t}">Odebrat</button>`:''}</div>` }).join('')}</div>
 <h2>Štěpánův telefon</h2><div class="panel"><p>Spárovaná zařízení: <b>${MEM}</b></p>${PAIR?`<p>Kód pro Štěpánův telefon (platí 15 minut):</p><div class="pair">${PAIR}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
-<div class="row"><button class="btn sec" data-act="logout">Odhlásit</button></div>`);
+<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div>`);
 }
 async function pairCode(){
   const code=String(Math.floor(100000+Math.random()*900000));
@@ -297,6 +301,22 @@ async function pairCode(){
   catch(e){ coach('Kód se nepodařilo vytvořit: '+e.code) }
 }
 
+
+
+async function doReset(scope,t,ex){
+  const n=((K&&K.reset&&K.reset.n)||0)+1;
+  let k=K?Object.assign(fresh(),JSON.parse(JSON.stringify(K))):fresh(); delete k.updated;
+  if(scope==='all') k=fresh();
+  else {
+    const pre=t+':', keys=scope==='ex'?[pre+ex]:Object.keys(k.stats.ex).filter(x=>x.startsWith(pre));
+    keys.forEach(x=>{ delete k.stats.ex[x]; delete k.earned.done[x] });
+    if((scope==='trail'||ex==='zavod')&&k.seenRw) delete k.seenRw[t];
+    if(scope==='trail'&&OB[t]){ const ws=new Set([...OB[t].slova.map(w=>w.w),...OB[t].vety.map(v=>v.why.split(' – ')[0])]); for(const w of Object.keys(k.stats.words)) if(ws.has(w)) delete k.stats.words[w] }
+  }
+  k.reset={n};
+  try{ await setDoc(doc(db,'families',FAM,'kid','state'),{...k,updated:serverTimestamp()}); coach(scope==='all'?'Vše vynulováno. Štěpán začne úplně od začátku.':scope==='trail'?`${tname(t)} vynulován.`:`${EX[ex].n} na trailu ${tname(t)} vynulováno.`) }
+  catch(e){ coach('Vynulování se nepovedlo: '+e.code) }
+}
 
 /* ---------- odměny (obrázky od táty) ---------- */
 const rwId = t => t==='welcome' ? 'welcome' : 'reward_'+t;
@@ -396,6 +416,7 @@ document.addEventListener('click', e=>{
   else if(a==='google') google();
   else if(a==='appr') updateDoc(doc(db,'families',FAM,'req',b.dataset.id),{ok:true,okAt:serverTimestamp()}).catch(e=>coach('Nepovedlo se: '+e.code));
   else if(a==='paircode') pairCode();
+  else if(a==='rst'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu smazat?'; b.classList.add('warn'); return } doReset(b.dataset.scope,b.dataset.t,b.dataset.ex) }
   else if(a==='logout'){ signOut(auth); LS.del('mode'); MODE=null; started=false; FAM=null; location.reload() }
 });
 document.addEventListener('submit', e=>{
