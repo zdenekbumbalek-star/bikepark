@@ -195,6 +195,8 @@ async function claim(){
 }
 async function share(m){
   const text=`Tati, vydělal jsem si v bikeparku ${m} minut. Přidáš mi je ve Family Link?`;
+  const tel=String(CFG.tel||'').replace(/[^+\d]/g,'');
+  if(tel){ location.href=`sms:${tel}?body=${encodeURIComponent(text)}`; return }
   try{ if(navigator.share){ await navigator.share({text}); return } }catch(e){ return }
   location.href='sms:?body='+encodeURIComponent(text);
 }
@@ -271,7 +273,8 @@ ${trails.map(tr=>`<h2>${esc(tname(tr))}</h2><div class="panel"><table><thead><tr
 <h2>Slova, ve kterých chybuje</h2><div class="panel">${words.length?`<table><tbody>${words.map(w=>`<tr><td>${esc(w[0])}</td><td class="n">${esc(w[1])}×</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Zatím žádné chyby.</p>'}</div>
 <h2>Pravidla odměn</h2><form id="fset" class="panel"><label for="s1">Minimální úspěšnost pro minuty (%)</label><input id="s1" type="number" min="50" max="100" value="${CFG.thr}">
 <label for="s2">Minut za úspěšnou jízdu (opakování = polovina)</label><input id="s2" type="number" min="1" max="30" value="${CFG.per}">
-<label for="s3">Denní strop minut</label><input id="s3" type="number" min="5" max="180" value="${CFG.cap}"><div class="row"><button class="btn">Uložit pravidla</button></div></form>
+<label for="s3">Denní strop minut</label><input id="s3" type="number" min="5" max="180" value="${CFG.cap}">
+<label for="s5">Telefon pro zprávu „Napsat tátovi“</label><input id="s5" type="tel" placeholder="+420 …" value="${esc(CFG.tel||'')}"><div class="row"><button class="btn">Uložit pravidla</button></div></form>
 <h2>Štěpánův telefon</h2><div class="panel"><p>Spárovaná zařízení: <b>${MEM}</b></p>${PAIR?`<p>Kód pro Štěpánův telefon (platí 15 minut):</p><div class="pair">${PAIR}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
 <div class="row"><button class="btn sec" data-act="logout">Odhlásit</button></div>`);
 }
@@ -329,7 +332,7 @@ document.addEventListener('submit', e=>{
   if(f.id==='fpair'){ const v=$('#pc').value.trim(); if(/^\d{6}$/.test(v)) doPair(v); else pairView('Kód má 6 číslic.') }
   if(f.id==='fset'){
     const n=(id,lo,hi,d)=>{ const v=parseInt($(id).value,10); return isNaN(v)?d:Math.min(hi,Math.max(lo,v)) };
-    const s={thr:n('#s1',50,100,80),per:n('#s2',1,30,5),cap:n('#s3',5,180,30)};
+    const s={thr:n('#s1',50,100,80),per:n('#s2',1,30,5),cap:n('#s3',5,180,30),tel:$('#s5').value.replace(/[^+\d ]/g,'').slice(0,20)};
     setDoc(doc(db,'families',FAM,'config','settings'),s).then(()=>coach('Pravidla uložena.')).catch(err=>coach('Uložení se nepovedlo: '+err.code));
   }
 });
