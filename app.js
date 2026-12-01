@@ -241,10 +241,20 @@ function coachStart(){
   const re=()=>{ if(VIEW==='coach') coach() };
   onSnapshot(doc(db,'families',FAM,'kid','state'), s=>{ K=s.exists()?s.data():null; re() }, e=>coach('Chyba čtení dat: '+e.code));
   onSnapshot(doc(db,'families',FAM,'config','settings'), s=>{ if(s.exists()) CFG=Object.assign({thr:80,per:5,cap:30},s.data()); re() }, ()=>{});
-  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ REQ=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.d<b.d?-1:1); re() }, ()=>{});
+  let first=true;
+  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{
+    const before=new Set(REQ.map(r=>r.id));
+    REQ=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.d<b.d?-1:1);
+    if(!first&&REQ.some(r=>!before.has(r.id))){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]) }catch(e){} }
+    first=false; document.title=REQ.length?`(${REQ.length}) Žádost o minuty – Bikepark`:'Štěpánův bikepark'; re();
+  }, ()=>{});
   onSnapshot(collection(db,'families',FAM,'members'), q=>{ MEM=q.size; re() }, ()=>{});
   coach();
 }
+const FL_PKG='com.google.android.apps.kids.familylink';
+const FL_URL=/Android/i.test(navigator.userAgent)
+  ? `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${FL_PKG};S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id='+FL_PKG)};end`
+  : 'https://families.google.com/families';
 function coach(note){
   const k=K?Object.assign(fresh(),K):null, t=today();
   const d=k&&k.days[t]||{sec:0,rounds:0}, earnedToday=k&&k.earned.date===t?k.earned.min:0;
@@ -253,7 +263,7 @@ function coach(note){
   const words=k?Object.entries(k.stats.words).sort((a,b)=>b[1]-a[1]).slice(0,10):[];
   const trails=Object.keys(OB);
   show('coach', `<h1>Trenérská zóna</h1>${note?`<div class="fb ok">${esc(note)}</div>`:''}
-<h2>Žádosti o odměnu</h2>${REQ.length?`<div class="list">${REQ.map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b><div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><button class="btn" data-act="appr" data-id="${esc(r.id)}">Přidáno ve Family Link</button></div>`).join('')}</div><p class="note">Family Link → Štěpán → Čas u obrazovky → Bonusový čas → nastavit minuty.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
+<h2>Žádosti o odměnu</h2>${REQ.length?`<div class="list">${REQ.map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b><div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: Štěpán → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
 <h2>Dnes</h2><div class="panel">${k?`<p>Trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} jízd · vydělal <b>${earnedToday}/${CFG.cap} min</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:'<p class="mut">Štěpán zatím nejel.</p>'}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
 ${trails.map(tr=>`<h2>${esc(tname(tr))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Jízd</th><th class="n">Nejlepší</th></tr></thead><tbody>${Object.entries(EX).map(([e,x])=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${x.n}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td></tr>` }).join('')}</tbody></table></div>`).join('')}
