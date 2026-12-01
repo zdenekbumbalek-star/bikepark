@@ -9,6 +9,11 @@ android {
     versionCode 1
     versionName '1.0'
   }
+  flavorDimensions 'motiv'
+  productFlavors {
+    bike { dimension 'motiv'; manifestPlaceholders = [appLabel: 'Bikepark'] }
+    dance { dimension 'motiv'; applicationId 'cz.bikepark.tanec'; manifestPlaceholders = [appLabel: 'Taneční studio'] }
+  }
   signingConfigs {
     rel { storeFile file('bikepark.keystore'); storePassword 'bikepark'; keyAlias 'bikepark'; keyPassword 'bikepark' }
   }

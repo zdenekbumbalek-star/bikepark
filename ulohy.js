@@ -425,3 +425,87 @@ window.OBSAH = {
     ]
   }
 };
+
+/* Věty pro motiv Taneční studio (lehčí, pro 3. třídu). Formát stejný jako "vety". */
+window.OBSAH.B.vety_tanec = [
+  {s:'Po tréninku jsem b_la celá zpocená.',c:'y',why:'byla – tvar slovesa být'},
+  {s:'Moje trenérka b_dlí hned vedle sálu.',c:'y',why:'bydlí – vyjmenované slovo bydlit'},
+  {s:'Do sálu přivezli nový náb_tek.',c:'y',why:'nábytek – vyjmenované slovo'},
+  {s:'Na vystoupení mám b_lé šaty.',c:'í',why:'bílé – není vyjmenované slovo'},
+  {s:'Je ob_čej, že se na konci ukloníme.',c:'y',why:'obyčej – vyjmenované slovo'},
+  {s:'Musíš být b_strá a hlídat rytmus.',c:'y',why:'bystrá – vyjmenované slovo bystrý'},
+  {s:'Do vlasů mi dali vonnou b_linku.',c:'y',why:'bylinku – příbuzné se slovem bylina'},
+  {s:'Ob_vatelé města přišli na náš koncert.',c:'y',why:'obyvatelé – vyjmenované slovo obyvatel'},
+  {s:'Bubeník b_l do bubnu.',c:'i',why:'bil – od slovesa bít (tlouct)'},
+  {s:'Bab_čka mi tleskala v první řadě.',c:'i',why:'babička – není vyjmenované slovo'}
+];
+window.OBSAH.L.vety_tanec = [
+  {s:'Hudbu jsem sl_šela až na chodbě.',c:'y',why:'slyšela – příbuzné se slovem slyšet'},
+  {s:'Nové flitry se na šatech bl_skají.',c:'ý',why:'blýskají – vyjmenované slovo blýskat se'},
+  {s:'Náš tanec pl_nul jako voda.',c:'y',why:'plynul – příbuzné se slovem plynout'},
+  {s:'Při skoku mě zabolelo l_tko.',c:'ý',why:'lýtko – vyjmenované slovo'},
+  {s:'V zimě jezdíme na hory na l_že.',c:'y',why:'lyže – vyjmenované slovo'},
+  {s:'Nepl_tvej silou, tanec je dlouhý.',c:'ý',why:'neplýtvej – příbuzné se slovem plýtvat'},
+  {s:'Mám pl_šového medvídka pro štěstí.',c:'y',why:'plyšového – příbuzné se slovem plyš'},
+  {s:'Na jevišti bl_ká barevné světlo.',c:'i',why:'bliká – není vyjmenované slovo'},
+  {s:'V hledišti sedělo hodně l_dí.',c:'i',why:'lidí – není vyjmenované slovo'},
+  {s:'Po tréninku jsem l_zala zmrzlinu.',c:'í',why:'lízala – není vyjmenované slovo'}
+];
+window.OBSAH.M.vety_tanec = [
+  {s:'M_ dvě tančíme spolu.',c:'y',why:'my – vyjmenované slovo (zájmeno)'},
+  {s:'Před vystoupením si musím um_t ruce.',c:'ý',why:'umýt – příbuzné se slovem mýt'},
+  {s:'Chci m_t nové taneční boty.',c:'í',why:'mít – není vyjmenované slovo (vlastnit)'},
+  {s:'Po podlaze sálu běžela m_ška.',c:'y',why:'myška – příbuzné se slovem myš'},
+  {s:'Musím m_slet na další krok.',c:'y',why:'myslet – příbuzné se slovem myslit'},
+  {s:'Spletla jsem krok, byl to jen om_l.',c:'y',why:'omyl – příbuzné se slovem mýlit se'},
+  {s:'Trenérka m_ ukázala novou otočku.',c:'i',why:'mi – komu? mně, není vyjmenované slovo'},
+  {s:'Šatnu zam_ká paní uklízečka.',c:'y',why:'zamyká – vyjmenované slovo zamykat'},
+  {s:'Naše trenérka je moc m_lá.',c:'i',why:'milá – není vyjmenované slovo'},
+  {s:'Za oknem sálu poletoval hm_z.',c:'y',why:'hmyz – vyjmenované slovo'}
+];
+window.OBSAH.P.vety_tanec = [
+  {s:'Jsem p_šná na svůj první pohár.',c:'y',why:'pyšná – příbuzné se slovem pýcha'},
+  {s:'Kostýmy jsme nesly v p_tli.',c:'y',why:'pytli – vyjmenované slovo pytel'},
+  {s:'Flitry se na sukni třp_tí.',c:'y',why:'třpytí – vyjmenované slovo třpytit se'},
+  {s:'Na jevišti jsem trochu zaklop_tala.',c:'ý',why:'zaklopýtala – příbuzné se slovem klopýtat'},
+  {s:'Večer nad zahradou létal netop_r.',c:'ý',why:'netopýr – vyjmenované slovo'},
+  {s:'Na jaře je na okně žlutý p_l.',c:'y',why:'pyl – vyjmenované slovo'},
+  {s:'Po tréninku jsem p_la hodně vody.',c:'i',why:'pila – od slovesa pít, není vyjmenované'},
+  {s:'Na čelence mám malé p_rko.',c:'í',why:'pírko – není vyjmenované slovo'},
+  {s:'Trenérka zap_skala na píšťalku.',c:'í',why:'zapískala – není vyjmenované slovo'},
+  {s:'Kůň na plakátu měl lesklá kop_ta.',c:'y',why:'kopyta – vyjmenované slovo kopyto'}
+];
+window.OBSAH.S.vety_tanec = [
+  {s:'Po svačině jsem s_tá a můžu tančit.',c:'y',why:'sytá – vyjmenované slovo sytý'},
+  {s:'Na svačinu mám chleba se s_rem.',c:'ý',why:'sýrem – vyjmenované slovo sýr'},
+  {s:'Venku je s_chravo, tak tančíme uvnitř.',c:'y',why:'sychravo – příbuzné se slovem sychravý'},
+  {s:'Na stromě za oknem zpívala s_korka.',c:'ý',why:'sýkorka – příbuzné se slovem sýkora'},
+  {s:'Na konci nám na jeviště s_pali konfety.',c:'y',why:'sypali – příbuzné se slovem sypat'},
+  {s:'Paní učitelka přišla se svým s_nem.',c:'y',why:'synem – vyjmenované slovo syn'},
+  {s:'Na poslední tanec už jsem neměla s_lu.',c:'í',why:'sílu – není vyjmenované slovo'},
+  {s:'Do láhve jsem si dala malinový s_rup.',c:'i',why:'sirup – není vyjmenované slovo'},
+  {s:'Reproduktor začal s_čet a hudba ztichla.',c:'y',why:'syčet – vyjmenované slovo'},
+  {s:'Náš taneční sál je na kraji s_dliště.',c:'í',why:'sídliště – není vyjmenované slovo'}
+];
+window.OBSAH.V.vety_tanec = [
+  {s:'Skočila jsem v_soko jako baletka.',c:'y',why:'vysoko – příbuzné se slovem vysoký'},
+  {s:'Diváci radostí v_skali.',c:'ý',why:'výskali – vyjmenované slovo výskat'},
+  {s:'Na nové boty si musím zv_knout.',c:'y',why:'zvyknout – příbuzné se slovem zvykat'},
+  {s:'Při tanci nežv_kej žvýkačku.',c:'ý',why:'nežvýkej – vyjmenované slovo žvýkat'},
+  {s:'V zoo jsme viděly v_dru.',c:'y',why:'vydru – vyjmenované slovo vydra'},
+  {s:'V_ dvě tančíte nejlíp.',c:'y',why:'vy – vyjmenované slovo (zájmeno)'},
+  {s:'Paní trenérce v_káme.',c:'y',why:'vykáme – příbuzné se slovem vy'},
+  {s:'Z jeviště jsem v_děla mámu.',c:'i',why:'viděla – není vyjmenované slovo'},
+  {s:'V_tězka dostala zlatý pohár.',c:'í',why:'vítězka – není vyjmenované slovo'},
+  {s:'Venku foukal silný v_tr.',c:'í',why:'vítr – není vyjmenované slovo'}
+];
+window.OBSAH.Z.vety_tanec = [
+  {s:'Na trénink musím vstávat brz_.',c:'y',why:'brzy – vyjmenované slovo'},
+  {s:'Na fotce vyplazuju jaz_k.',c:'y',why:'jazyk – vyjmenované slovo'},
+  {s:'Ten krok se naz_vá piruetka.',c:'ý',why:'nazývá – vyjmenované slovo nazývat se'},
+  {s:'Mluvíme českým jaz_kem.',c:'y',why:'jazykem – vyjmenované slovo jazyk'},
+  {s:'Z_ma je venku, ale v sále je teplo.',c:'i',why:'zima – není vyjmenované slovo'},
+  {s:'Zapnula jsem si z_p na mikině.',c:'i',why:'zip – není vyjmenované slovo'},
+  {s:'Doufám, že z_skám medaili.',c:'í',why:'získám – není vyjmenované slovo'},
+  {s:'Z_tra máme vystoupení.',c:'í',why:'zítra – není vyjmenované slovo'}
+];

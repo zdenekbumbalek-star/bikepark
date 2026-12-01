@@ -15,10 +15,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: gradle -p android assembleRelease
-      - run: cp android/app/build/outputs/apk/release/app-release.apk bikepark.apk
+      - run: |
+          cp android/app/build/outputs/apk/bike/release/app-bike-release.apk bikepark.apk
+          cp android/app/build/outputs/apk/dance/release/app-dance-release.apk tanec.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: Bikepark pro Android ${{ github.run_number }}
           make_latest: true
-          files: bikepark.apk
+          files: |
+            bikepark.apk
+            tanec.apk
