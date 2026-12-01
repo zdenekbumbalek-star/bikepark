@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'cz.bikepark.stepan'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'cz.bikepark.stepan'
+    minSdk 24
+    targetSdk 34
+    versionCode 1
+    versionName '1.0'
+  }
+  signingConfigs {
+    rel { storeFile file('bikepark.keystore'); storePassword 'bikepark'; keyAlias 'bikepark'; keyPassword 'bikepark' }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.rel } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

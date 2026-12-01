@@ -36,6 +36,7 @@ const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 
 function fresh(){ return {pts:0,bank:0,earned:{date:'',min:0,done:{}},stats:{ex:{},words:{}},days:{},streak:{last:'',n:0},gar:{own:['f0','h0'],f:'f0',h:'h0'}} }
 let S = fresh(), CFG = {thr:80,per:5,cap:30};
+if(new URLSearchParams(location.search).get('app')==='1' && !LS.get('mode')) LS.set('mode','kid');
 let MODE = LS.get('mode'), FAM = null, started = false, VIEW = '', R = null, T = 'B', msg = '';
 let PEND = [], K = null, REQ = [], MEM = 0, PAIR = null;
 
