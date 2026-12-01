@@ -151,7 +151,8 @@ ${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', '
 function home(){
   dayCheck(); const pend=PEND.reduce((a,r)=>a+(r.m||0),0);
   show('home', `<h1>Vyjmenovaná slova na kole</h1><p class="mut">Každá správná odpověď je skok. Série správných odpovědí je trik.</p>${strip(.12)}
-<div class="panel reward"><div><div class="n">${S.bank} min</div><div class="mut small">vydělaných minut na trailu · dnes ${S.earned.min}/${CFG.cap}</div></div><button class="btn" data-act="claim" ${S.bank?'':'disabled'}>Vybrat odměnu</button></div>
+<div class="panel reward"><div><div class="n">${S.bank} min</div><div class="mut small">vydělaných minut na trailu · dnes ${S.earned.min}/${CFG.cap}</div></div><button class="btn" data-act="claim" ${S.bank>=5?'':'disabled'}>Vybrat ${Math.floor(S.bank/5)*5||''} min</button></div>
+${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první pětky ti chybí ${5-S.bank} min.`:`${S.bank%5} min ti zůstane na příště.`}</p>`:''}
 ${msg}${pend?`<p class="note">Čeká na tátu: ${pend} min.</p>`:''}
 <h2>Traily</h2><div class="list">${TRAILS.map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t[0]}"`:'disabled'}><span class="dot lv-l">${t[0]}</span><span><span class="t">${esc(tname(t[0]))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t[0]:OB[t[0]]?'Odemkne se po závodu na předchozím trailu':'Zamčeno – brzy'}</span></span>${u?medal(best(t[0],'zavod')):''}</button>` }).join('')}
 <button class="item" disabled><span class="dot lv-k"></span><span><span class="t">Velký závod</span><br><span class="s">Všechna vyjmenovaná slova – po dokončení trailů</span></span></button></div>
@@ -186,10 +187,10 @@ function buy(id,slot){
   save(); chips(); garage();
 }
 async function claim(){
-  if(S.bank<=0) return; const m=S.bank;
+  if(S.bank<5) return; const m=Math.floor(S.bank/5)*5;
   try{ await addDoc(collection(db,'families',FAM,'req'),{m,d:new Date().toISOString(),ok:false}) }
   catch(e){ msg=`<div class="fb no">Žádost se nepodařilo odeslat. Zkontroluj internet a zkus to znovu.</div>`; return home() }
-  S.bank=0; LS.set('state',JSON.stringify(S)); push(); chips();
+  S.bank-=m; LS.set('state',JSON.stringify(S)); push(); chips();
   msg=`<div class="fb ok">Žádost poslána tátovi: ${m} min. Až je přidá ve Family Link, můžeš vyrazit.<br><button class="btn sec" data-act="share" data-m="${m}">Napsat tátovi</button></div>`;
   home();
 }
