@@ -13,6 +13,7 @@ const fb = initializeApp({
 const auth = getAuth(fb), db = getFirestore(fb);
 
 const OB = window.OBSAH || {};
+Object.defineProperty(OB,'ALL',{enumerable:false,get(){ const ks=Object.keys(OB); return {nazev:'Velký závod',slova:ks.flatMap(k=>OB[k].slova),vety:ks.flatMap(k=>OB[k].vety),chytaky:[]} }});
 const EX = {
   servis:{n:'Servis',s:'Pexeso: najdi slovo a jeho význam',lv:'g'},
   pump:{n:'Pumptrack',s:'Rychle: i, nebo y?',lv:'g'},
@@ -88,11 +89,11 @@ function start(ex){
   let items=[];
   if(ex==='pump') items=shuf(gapW).slice(0,15).map(gw);
   if(ex==='trail') items=shuf(O.vety).slice(0,10).map(gs);
-  if(ex==='zavod') items=shuf([...shuf(gapW).slice(0,8).map(gw),...shuf(O.vety).slice(0,7).map(gs)]);
+  if(ex==='zavod'){ const big=T==='ALL'; items=shuf([...shuf(gapW).slice(0,big?13:8).map(gw),...shuf(O.vety).slice(0,big?12:7).map(gs)]) }
   if(ex==='rozcesti'){ const by=t=>shuf(W.filter(w=>w.t===t)).slice(0,4); items=shuf([...by('v'),...by('p'),...by('j')]).map(w=>({...w,kind:'sort'})) }
   R={ex,items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false};
   if(ex==='servis'){ const pick=shuf(W.filter(w=>w.t==='v'&&w.mean)).slice(0,6); R.pairs=pick.length; R.cards=shuf(pick.flatMap((w,k)=>[{id:k,txt:w.w,w:1},{id:k,txt:w.mean}])); R.open=[]; R.done=new Set(); R.miss=0 }
-  show('game', `<h1>${EX[ex].n}</h1><p class="mut">${tname(T)} · ${EX[ex].s}</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="trail">Ukončit jízdu</button></div>`);
+  show('game', `<h1>${EX[ex].n}</h1><p class="mut">${tname(T)} · ${EX[ex].s}</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="${T==='ALL'?'home':'trail'}">Ukončit jízdu</button></div>`);
   ex==='servis' ? drawServis() : drawQ();
 }
 const total = () => R.ex==='servis' ? R.pairs : R.items.length;
@@ -143,7 +144,7 @@ function finish(){
 <div class="panel"><div class="big-res">${pct} %</div><p>${EX[ex].n} · ${Math.floor(sec/60)} min ${sec%60} s ${medal(pct)}</p>
 <p>${earned?`Vydělal sis <b class="fill">${earned} min</b> na trailu.`:pct>=CFG.thr?'':`Na minuty potřebuješ aspoň ${CFG.thr} %.`}${capped?' Dnešní strop minut je vyčerpaný.':''}</p>
 ${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', ')}</p>`:''}</div>
-<div class="row"><button class="btn" data-act="play" data-ex="${ex}">Jet znovu</button><button class="btn sec" data-act="trail">Zpět na trail</button></div>`);
+<div class="row"><button class="btn" data-act="play" data-ex="${ex}">Jet znovu</button>${T==='ALL'?'<button class="btn sec" data-act="home">Mapa bikeparku</button>':'<button class="btn sec" data-act="trail">Zpět na trail</button>'}</div>`);
   R=null; if(pct>=CFG.thr) setTimeout(()=>{ anim('flip'); trick('Cíl!') },300);
 }
 
@@ -155,7 +156,7 @@ function home(){
 ${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první pětky ti chybí ${5-S.bank} min.`:`${S.bank%5} min ti zůstane na příště.`}</p>`:''}
 ${msg}${pend?`<p class="note">Čeká na tátu: ${pend} min.</p>`:''}
 <h2>Traily</h2><div class="list">${TRAILS.map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t[0]}"`:'disabled'}><span class="dot lv-l">${t[0]}</span><span><span class="t">${esc(tname(t[0]))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t[0]:OB[t[0]]?'Odemkne se po závodu na předchozím trailu':'Zamčeno – brzy'}</span></span>${u?medal(best(t[0],'zavod')):''}</button>` }).join('')}
-<button class="item" disabled><span class="dot lv-k"></span><span><span class="t">Velký závod</span><br><span class="s">Všechna vyjmenovaná slova – po dokončení trailů</span></span></button></div>
+${(()=>{ const u=best('Z','zavod')>=CFG.thr; return `<button class="item" ${u?'data-act="bigrace"':'disabled'}><span class="dot lv-k"></span><span><span class="t">Velký závod</span><br><span class="s">${u?'25 otázek ze všech vyjmenovaných slov':'Odemkne se po závodu na Zlatém dropu'}</span></span>${u?medal(best('ALL','zavod')):''}</button>` })()}</div>
 <div class="row"><button class="btn sec" data-act="garage">Garáž</button></div>`);
   msg='';
 }
@@ -271,6 +272,7 @@ function coach(note){
 <h2>Dnes</h2><div class="panel">${k?`<p>Trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} jízd · vydělal <b>${earnedToday}/${CFG.cap} min</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:'<p class="mut">Štěpán zatím nejel.</p>'}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
 ${trails.map(tr=>`<h2>${esc(tname(tr))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Jízd</th><th class="n">Nejlepší</th></tr></thead><tbody>${Object.entries(EX).map(([e,x])=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${x.n}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td></tr>` }).join('')}</tbody></table></div>`).join('')}
+${k&&k.stats.ex['ALL:zavod']?`<h2>Velký závod</h2><div class="panel"><p>${k.stats.ex['ALL:zavod'].plays} jízd · nejlepší ${k.stats.ex['ALL:zavod'].best} %</p></div>`:''}
 <h2>Slova, ve kterých chybuje</h2><div class="panel">${words.length?`<table><tbody>${words.map(w=>`<tr><td>${esc(w[0])}</td><td class="n">${esc(w[1])}×</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Zatím žádné chyby.</p>'}</div>
 <h2>Pravidla odměn</h2><form id="fset" class="panel"><label for="s1">Minimální úspěšnost pro minuty (%)</label><input id="s1" type="number" min="50" max="100" value="${CFG.thr}">
 <label for="s2">Minut za úspěšnou jízdu (opakování = polovina)</label><input id="s2" type="number" min="1" max="30" value="${CFG.per}">
@@ -314,6 +316,7 @@ document.addEventListener('click', e=>{
   if(a==='home'){ R=null; MODE==='coach'&&started?coach():MODE==='kid'&&FAM?home():route() }
   else if(a==='trail'){ R=null; if(b.dataset.t) T=b.dataset.t; trail() }
   else if(a==='learn') learn();
+  else if(a==='bigrace'){ T='ALL'; start('zavod') }
   else if(a==='play') start(b.dataset.ex);
   else if(a==='next') next();
   else if(a==='garage') garage();
