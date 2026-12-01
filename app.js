@@ -39,7 +39,7 @@ function fresh(){ return {pts:0,bank:0,earned:{date:'',min:0,done:{}},stats:{ex:
 let S = fresh(), CFG = {thr:80,per:5,cap:30};
 if(new URLSearchParams(location.search).get('app')==='1' && !LS.get('mode')) LS.set('mode','kid');
 let MODE = LS.get('mode'), FAM = null, started = false, VIEW = '', R = null, T = 'B', msg = '';
-let PEND = [], K = null, REQ = [], MEM = 0, PAIR = null, RW = {}, checking = false;
+let PEND = [], K = null, REQ = [], MEM = 0, PAIR = null, RW = {}, WELCOME = '', checking = false, hiddenAt = 0;
 
 /* ---------- ukládání ---------- */
 let saveT;
@@ -220,6 +220,12 @@ async function doPair(code){
 }
 async function kidStart(){
   app.innerHTML='<p>Načítám tvůj bikepark…</p>';
+  const cached=safeImg(LS.get('welcome')); if(cached) splash(cached);
+  getDoc(doc(db,'families',FAM,'config','welcome')).then(w=>{
+    const img=w.exists()?safeImg(w.data().img):'';
+    if(!img){ LS.del('welcome'); return }
+    if(img!==cached){ LS.set('welcome',img); if(!cached) splash(img) }
+  }).catch(()=>{});
   const loc=LS.get('state'); if(loc){ try{ S=Object.assign(fresh(),JSON.parse(loc)) }catch(e){} }
   try{
     const snap=await getDoc(doc(db,'families',FAM,'kid','state'));
@@ -255,7 +261,7 @@ function coachStart(){
     first=false; document.title=REQ.length?`(${REQ.length}) Žádost o minuty – Bikepark`:'Štěpánův bikepark'; re();
   }, ()=>{});
   onSnapshot(collection(db,'families',FAM,'members'), q=>{ MEM=q.size; re() }, ()=>{});
-  onSnapshot(collection(db,'families',FAM,'config'), q=>{ RW={}; q.docs.forEach(d=>{ if(d.id.startsWith('reward_')) RW[d.id.slice(7)]=d.data().img }); re() }, ()=>{});
+  onSnapshot(collection(db,'families',FAM,'config'), q=>{ RW={}; WELCOME=''; q.docs.forEach(d=>{ if(d.id.startsWith('reward_')) RW[d.id.slice(7)]=d.data().img; if(d.id==='welcome') WELCOME=d.data().img }); re() }, ()=>{});
   coach();
 }
 const FL_PKG='com.google.android.apps.kids.familylink';
@@ -280,6 +286,7 @@ ${k&&k.stats.ex['ALL:zavod']?`<h2>Velký závod</h2><div class="panel"><p>${k.st
 <label for="s2">Minut za úspěšnou jízdu (opakování = polovina)</label><input id="s2" type="number" min="1" max="30" value="${CFG.per}">
 <label for="s3">Denní strop minut</label><input id="s3" type="number" min="5" max="180" value="${CFG.cap}">
 <label for="s5">Telefon pro zprávu „Napsat tátovi“</label><input id="s5" type="tel" placeholder="+420 …" value="${esc(CFG.tel||'')}"><div class="row"><button class="btn">Uložit pravidla</button></div></form>
+<h2>Úvodní obrázek</h2><p class="mut small">Ukáže se Štěpánovi při každém otevření aplikace.</p><div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${WELCOME?`<img class="thumb" src="${safeImg(WELCOME)}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>Při otevření aplikace</b><br><span class="small mut">${WELCOME?'Obrázek nahrán':'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${WELCOME?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="welcome" hidden></label>${WELCOME?'<button class="btn sec" data-act="rwdel" data-t="welcome">Odebrat</button>':''}</div>
 <h2>Odměny za traily</h2><p class="mut small">Obrázek se Štěpánovi ukáže, až na daném trailu dá závod. Ukládá se jen do vaší databáze, ne na GitHub.</p><div class="list">${[...TRAILS.map(t=>t[0]),'ALL'].map(t=>{ const im=RW[t]; return `<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${im?`<img class="thumb" src="${safeImg(im)}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>${esc(tname(t))}</b><br><span class="small mut">${im?'Obrázek nahrán':'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${im?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="${t}" hidden></label>${im?`<button class="btn sec" data-act="rwdel" data-t="${t}">Odebrat</button>`:''}</div>` }).join('')}</div>
 <h2>Štěpánův telefon</h2><div class="panel"><p>Spárovaná zařízení: <b>${MEM}</b></p>${PAIR?`<p>Kód pro Štěpánův telefon (platí 15 minut):</p><div class="pair">${PAIR}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
 <div class="row"><button class="btn sec" data-act="logout">Odhlásit</button></div>`);
@@ -292,6 +299,18 @@ async function pairCode(){
 
 
 /* ---------- odměny (obrázky od táty) ---------- */
+const rwId = t => t==='welcome' ? 'welcome' : 'reward_'+t;
+function splash(img){
+  const old=document.getElementById('splash'); if(old) old.remove();
+  const d=document.createElement('div'); d.id='splash'; d.setAttribute('role','button'); d.setAttribute('aria-label','Pokračovat');
+  d.innerHTML=`<img src="${img}" alt=""><div class="sp-t">Ahoj Štěpáne, jedeme!</div>`;
+  const close=()=>{ d.classList.add('out'); setTimeout(()=>d.remove(),450) };
+  d.addEventListener('click',close); document.body.appendChild(d); setTimeout(close,3500);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ hiddenAt=Date.now(); return }
+  if(MODE==='kid'&&FAM&&hiddenAt&&Date.now()-hiddenAt>10*60000){ const c=safeImg(LS.get('welcome')); if(c) splash(c) }
+});
 const safeImg = v => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v||'') ? v : '';
 async function getReward(t){ try{ const s=await getDoc(doc(db,'families',FAM,'config','reward_'+t)); return s.exists()?safeImg(s.data().img):'' }catch(e){ return '' } }
 const doneTrails = () => [...TRAILS.map(t=>t[0]),'ALL'].filter(t=>best(t,'zavod')>=CFG.thr);
@@ -328,7 +347,7 @@ function shrink(file){
 async function uploadReward(t,f){
   coach('Zpracovávám obrázek…'); const img=await shrink(f);
   if(!img) return coach('Obrázek se nepodařilo zpracovat. Zkuste jiný.');
-  try{ await setDoc(doc(db,'families',FAM,'config','reward_'+t),{img,at:serverTimestamp()}); coach(`Odměna pro ${tname(t)} uložena.`) }
+  try{ await setDoc(doc(db,'families',FAM,'config',rwId(t)),{img,at:serverTimestamp()}); coach(t==='welcome'?'Úvodní obrázek uložen.':`Odměna pro ${tname(t)} uložena.`) }
   catch(e){ coach('Uložení se nepovedlo: '+e.code) }
 }
 
@@ -364,7 +383,7 @@ document.addEventListener('click', e=>{
   else if(a==='bigrace'){ T='ALL'; start('zavod') }
   else if(a==='gallery') gallery();
   else if(a==='rwview') viewReward(b.dataset.t);
-  else if(a==='rwdel') deleteDoc(doc(db,'families',FAM,'config','reward_'+b.dataset.t)).then(()=>coach('Obrázek odebrán.')).catch(e=>coach('Nepovedlo se: '+e.code));
+  else if(a==='rwdel') deleteDoc(doc(db,'families',FAM,'config',rwId(b.dataset.t))).then(()=>coach('Obrázek odebrán.')).catch(e=>coach('Nepovedlo se: '+e.code));
   else if(a==='play') start(b.dataset.ex);
   else if(a==='next') next();
   else if(a==='garage') garage();
