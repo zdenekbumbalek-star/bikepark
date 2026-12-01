@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14291b">
+<title>Štěpánův bikepark</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14291b;--card:#1e3b27;--card2:#2a5034;--ink:#f6f1e3;--mut:#b9c7b4;--dirt:#b8692b;--dirt2:#8a4a1c;--acc:#ffd23f;--ok:#4ade80;--bad:#ff6b5b;--g:#3fae5a;--b:#3b82f6;--r:#e0483e;--k:#0b0b0b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:5;background:rgba(20,41,27,.94);backdrop-filter:blur(6px);border-bottom:1px solid #2a5034}
+.top .in{max-width:720px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brand{background:none;border:0;font-weight:900;font-size:18px;padding:6px 0;cursor:pointer;margin-right:auto}
+.chip{background:var(--card);border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+.chip b{color:var(--acc)}
+.wrap{max-width:720px;margin:0 auto;padding:16px 16px 48px}
+h1{font-weight:900;font-size:clamp(30px,7vw,44px);line-height:1.05;margin:8px 0 6px;text-wrap:balance}
+h2{font-weight:800;font-size:22px;margin:26px 0 10px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:14px}
+.strip{position:relative;background:linear-gradient(#4c8f63,#2a5c3c 75%);border-radius:18px;overflow:hidden;margin:12px 0}
+.strip svg{display:block;width:100%;height:auto}
+.trick{position:absolute;left:50%;top:8px;transform:translateX(-50%);font-weight:900;font-size:26px;color:var(--acc);text-shadow:0 2px 0 #000;pointer-events:none;opacity:0;white-space:nowrap}
+.trick.show{animation:pop 1.1s}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+#rider{transition:transform .5s ease}
+#rb{transform-box:fill-box;transform-origin:50% 60%}
+.jump{animation:jump .6s ease}.flip{animation:flip .9s ease}.wob{animation:wob .45s}
+@keyframes jump{45%{transform:translateY(-30px) rotate(-14deg)}}
+@keyframes flip{45%{transform:translateY(-40px) rotate(-180deg)}85%{transform:translateY(-6px) rotate(-350deg)}100%{transform:rotate(-360deg)}}
+@keyframes wob{25%{transform:rotate(10deg)}75%{transform:rotate(-10deg)}}
+.list{display:grid;gap:10px}
+.item{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;padding:14px 16px;border:0;text-align:left;width:100%;cursor:pointer;min-height:66px}
+.item:hover:not(:disabled){background:var(--card2)}
+.item:disabled{opacity:.5;cursor:default}
+.item .t{font-weight:800;font-size:18px;line-height:1.2}.item .s{color:var(--mut);font-size:14px}
+.dot{width:24px;height:24px;flex:none;display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff}
+.lv-g{background:var(--g);border-radius:50%}.lv-b{background:var(--b);border-radius:4px}.lv-r{background:var(--r);border-radius:4px;transform:rotate(45deg) scale(.8)}.lv-k{background:var(--k);border:2px solid #fff;transform:rotate(45deg) scale(.8)}.lv-l{background:var(--dirt);border-radius:8px;width:34px;height:34px;font-size:17px}
+.medal{margin-left:auto;font-weight:800;font-size:13px;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.m1{background:#f5c542;color:#3a2a00}.m2{background:#d4dbe2;color:#222}.m3{background:#c27c3e;color:#fff}
+.btn{font-weight:800;border:0;border-radius:16px;padding:12px 20px;min-height:52px;cursor:pointer;background:var(--acc);color:#1b1400;font-size:18px}
+.btn.sec{background:var(--card2);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.item:focus-visible,.card:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}.choices.three{grid-template-columns:1fr}
+.big{font-size:34px;min-height:84px}
+.choices .btn.right{background:var(--ok);color:#06210f}.choices .btn.wrong{background:var(--bad);color:#2a0805}
+.q{background:var(--card);border-radius:20px;padding:22px 18px;text-align:center;font-size:clamp(32px,9vw,50px);font-weight:800;margin:12px 0}
+.q.sent{font-size:clamp(20px,5.2vw,26px);font-weight:600;line-height:1.45;text-align:left}
+.gap{display:inline-block;min-width:.9em;border-bottom:4px solid var(--acc);color:var(--acc);text-align:center}
+.fill{color:var(--acc)}
+.fb{border-radius:16px;padding:12px 16px;margin:12px 0;font-weight:600}
+.fb.ok{background:#1f5132}.fb.no{background:#5a1f1a}.fb .btn{margin-top:10px}
+.bar{height:10px;background:var(--card2);border-radius:99px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.prog{display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.card{aspect-ratio:1/1;border-radius:14px;border:0;font-weight:700;background:linear-gradient(135deg,var(--dirt),var(--dirt2));color:#fff;padding:6px;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.card.back{font-size:30px;font-weight:900;color:#ffd9a8}.card.open{background:var(--ink);color:#14291b}
+.card.w{font-size:clamp(16px,4.6vw,22px);font-weight:900}.card.done{background:var(--g);color:#fff}
+.panel{background:var(--card);border-radius:18px;padding:16px}
+.reward{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.reward .n{font-size:40px;font-weight:900;color:var(--acc);line-height:1}
+.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.wc{background:var(--card);border-radius:16px;padding:14px}
+.wc .w{font-size:26px;font-weight:900;color:var(--acc)}.wc .fam{font-size:14px;color:var(--mut);margin-top:6px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.swb{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid transparent;border-radius:14px;padding:10px;cursor:pointer;text-align:left;min-height:56px}
+.swb.sel{border-color:var(--acc)}
+.swb i{width:28px;height:28px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.4)}
+.swb small{display:block;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--card2);text-align:left}
+td.n,th.n{text-align:right;white-space:nowrap}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--card2);background:#10221a;color:var(--ink);width:100%;max-width:240px}
+input.code{font-size:32px;letter-spacing:.3em;font-weight:800;max-width:260px;text-align:center}
+.brow{display:flex;align-items:center;gap:10px;font-size:14px;margin:4px 0}
+.brow span:first-child{width:64px;color:var(--mut)}.brow span:last-child{width:56px;text-align:right}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.big-res{font-size:64px;font-weight:900;color:var(--acc);line-height:1}
+.pair{font-size:48px;font-weight:900;letter-spacing:.25em;color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><button class="brand" data-act="home">Štěpánův bikepark</button><span id="chips"></span></div></header>
+<main class="wrap" id="app"><p>Načítám bikepark…</p></main>
+<script src="ulohy.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
