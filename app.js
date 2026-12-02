@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02g';
+const VER = '2026-12-02h';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -51,7 +51,9 @@ const KLEVEL = p => p.level===3 ? {pump:10,trail:8,roz:3,zw:6,zs:6,big:[8,8],pai
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
-const LS = { get:k=>{try{return localStorage.getItem('bp_'+k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem('bp_'+k,v)}catch(e){}}, del:k=>{try{localStorage.removeItem('bp_'+k)}catch(e){}} };
+const DEMO = new URLSearchParams(location.search).get('demo');
+const LSP = DEMO ? 'bpdemo_'+DEMO+'_' : 'bp_';
+const LS = { get:k=>{try{return localStorage.getItem(LSP+k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(LSP+k,v)}catch(e){}}, del:k=>{try{localStorage.removeItem(LSP+k)}catch(e){}} };
 const dstr = d => d.toLocaleDateString('sv-SE');
 const today = () => dstr(new Date());
 const yday = () => dstr(new Date(Date.now()-864e5));
@@ -98,7 +100,7 @@ const exn = (e,th=TH) => th.ex[e][0];
 function streakNow(st){ return st && st.n && (st.last===today()||st.last===yday()) ? st.n : 0 }
 function chips(){
   if(MODE==='coach'){ $('#chips').innerHTML = `<span class="chip">${esc(ME?ME.name:'Rodič')}</span>`; return }
-  if(MODE!=='kid'||!FAM){ $('#chips').innerHTML=''; return }
+  if(MODE!=='kid'||(!FAM&&!DEMO)){ $('#chips').innerHTML=''; return }
   $('#chips').innerHTML = `<span class="chip">${TH.pts} <b>${S.pts}</b></span> <span class="chip">Minuty <b>${S.bank}</b></span> <span class="chip">Dní v řadě <b>${streakNow(S.streak)}</b></span>`;
 }
 function medal(b,thr=CFG.thr){ if(b>=100) return '<span class="medal m1">Zlato</span>'; if(b>=90&&b>=thr) return '<span class="medal m2">Stříbro</span>'; if(b>=thr) return '<span class="medal m3">Bronz</span>'; return '' }
@@ -286,6 +288,7 @@ function buy(id,slot){
   save(); chips(); garage();
 }
 async function claim(){
+  if(DEMO){ msg=`<div class="fb ok">V ukázce se žádost o minuty nikam neodesílá.</div>`; return home(true) }
   if(S.bank<5) return; const m=Math.floor(S.bank/5)*5;
   try{ await addDoc(collection(db,'families',FAM,'req'),{m,d:new Date().toISOString(),ok:false,kid:KID}) }
   catch(e){ msg=`<div class="fb no">Žádost se nepodařilo odeslat. Zkontroluj internet a zkus to znovu.</div>`; return home() }
@@ -444,6 +447,7 @@ function kidChallenges(){
   }).join('')}</div>`;
 }
 async function chDone(id,silent){
+  if(DEMO) return;
   const c=CHAL.find(x=>x.id===id); if(!c) return;
   try{ await addDoc(collection(db,'families',FAM,'req'),{type:'ch',ch:id,title:c.title,kid:KID,d:new Date().toISOString(),ok:false}); PENDCH=[...PENDCH,id]; if(!silent){ msg=`<div class="fb ok">Hotovo! Rodiče to teď zkontrolují a schválí.</div>`; home() } }
   catch(e){ if(!silent){ msg=`<div class="fb no">Nepodařilo se odeslat. Zkontroluj internet.</div>`; home() } }
@@ -684,6 +688,7 @@ ${LOG.length?`<details class="panel"><summary><b>Aktivita rodičů</b></summary>
 ${coachChallenges()}
 <h2>Žádosti o minuty</h2>${REQ.filter(r=>r.type!=='ch').length?`<div class="list">${REQ.filter(r=>r.type!=='ch').map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
 <h2>${esc(p.name)} · ${th.short} · ${p.level}. třída</h2>
+<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
 ${coachEtapy(p)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
 <h2>Poslední kola</h2><div class="panel">${k&&(k.hist||[]).length?`<table><tbody>${k.hist.slice(0,12).map(h=>`<tr><td><span class="small mut">${esc(new Date(h.d).toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><br>${esc(h.w)} – ${esc(h.t)}</td><td class="n"><b>${esc(h.p)} %</b><br><span class="small mut">${Math.floor(h.s/60)}:${String(h.s%60).padStart(2,'0')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Historie kol se začne ukládat od této verze. Starší výsledky jsou v tabulkách níže.</p>'}</div>
@@ -807,7 +812,19 @@ function route(){
   }
   chooseView();
 }
-onAuthStateChanged(auth, route);
+function demoStart(){
+  MODE='kid'; FAM=null; KID='demo';
+  const lv=new URLSearchParams(location.search).get('lvl');
+  setProfile(DEMO==='dance'?{id:'demo',name:'Ukázka',voc:'tanečnice',theme:'dance',level:lv==='4'?4:3,g:'f'}:{...DEF_KID,id:'demo',level:lv==='3'?3:4});
+  document.title='Ukázka – '+kidTitle(P);
+  try{ const loc=LS.get('state'); if(loc) S=Object.assign(fresh(),JSON.parse(loc)) }catch(e){}
+  loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
+  const bar=document.createElement('div'); bar.className='demobar';
+  bar.innerHTML='Ukázka – výsledky se nikam neukládají <button class="mini" id="demoReset">Začít znovu</button>';
+  document.body.prepend(bar);
+  document.getElementById('demoReset').onclick=()=>{ LS.del('state'); location.reload() };
+}
+if(DEMO) demoStart(); else onAuthStateChanged(auth, route);
 
 document.addEventListener('click', e=>{
   const b=e.target.closest('[data-act],[data-a],[data-card]'); if(!b||b.disabled) return;
