@@ -11,6 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
+const VER = '2026-12-02b';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -75,7 +76,11 @@ const gv = (m,f) => P.g==='f' ? f : m;
 /* ---------- ukládání ---------- */
 let saveT;
 function save(){ LS.set('state', JSON.stringify(S)); clearTimeout(saveT); saveT = setTimeout(push, 2500) }
-async function push(){ clearTimeout(saveT); if(!FAM) return; try{ await setDoc(doc(db,'families',FAM,'kid',KID), {...S, updated: serverTimestamp()}) }catch(e){ console.warn(e) } }
+const rn = x => (x&&x.reset&&x.reset.n)||0;
+function adopt(d){ delete d.updated; S=Object.assign(fresh(),d); LS.set('state',JSON.stringify(S)); dayCheck(); chips(); if(VIEW!=='game'){ R=null; home() } }
+/* Před každým zápisem ověří, jestli táta mezitím nevynuloval postup – jinak by ho telefon přepsal starými daty. */
+async function remoteNewer(){ try{ const s=await getDoc(doc(db,'families',FAM,'kid',KID)); const d=s.exists()?s.data():null; if(d&&rn(d)>rn(S)){ adopt(d); return true } }catch(e){} return false }
+async function push(){ clearTimeout(saveT); if(!FAM) return; if(await remoteNewer()) return; try{ await setDoc(doc(db,'families',FAM,'kid',KID), {...S, updated: serverTimestamp()}) }catch(e){ console.warn(e) } }
 function dayCheck(){ const t=today(); if(S.earned.date!==t) S.earned={date:t,min:0,done:{}}; if(!S.days[t]) S.days[t]={sec:0,rounds:0} }
 
 /* ---------- společné ---------- */
@@ -212,7 +217,7 @@ ${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první p�
 ${msg}${pend?`<p class="note">Čeká na tátu: ${pend} min.</p>`:''}
 <h2>${TH.places_h}</h2><div class="list">${LETTERS.map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t}"`:'disabled'}><span class="dot lv-l">${t}</span><span><span class="t">${esc(tname(t))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t:OB[t]?TH.locked:'Zamčeno – brzy'}</span></span>${u?medal(best(t,'zavod')):''}</button>` }).join('')}
 <button class="item" ${bigU?'data-act="bigrace"':'disabled'}><span class="dot lv-k"></span><span><span class="t">${TH.big}</span><br><span class="s">${bigU?`${L.big[0]+L.big[1]} otázek ze všech vyjmenovaných slov`:`Odemkne se po: ${esc(tname('Z'))}`}</span></span>${bigU?medal(best('ALL','zavod')):''}</button></div>
-<div class="row"><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div>`);
+<div class="row"><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`);
   setTimeout(checkRewards,400);
   msg='';
 }
@@ -298,7 +303,7 @@ async function kidStart(){
   onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home() } }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'kid',KID), s=>{
     const d=s.exists()?s.data():null; if(!d) return;
-    if(((d.reset&&d.reset.n)||0) > ((S.reset&&S.reset.n)||0)){ delete d.updated; S=Object.assign(fresh(),d); LS.set('state',JSON.stringify(S)); dayCheck(); chips(); if(VIEW!=='game') home() }
+    if(rn(d)>rn(S)) adopt(d);
   }, ()=>{});
   onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ PEND=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); if(VIEW==='home') home() }, ()=>{});
   dayCheck(); chips(); home();
@@ -381,7 +386,7 @@ ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.
 <label for="p5">Pohlaví (kvůli tvarům slov)</label><select id="p5"><option value="m" ${p.g!=='f'?'selected':''}>kluk</option><option value="f" ${p.g==='f'?'selected':''}>holka</option></select>
 <div class="row"><button class="btn">Uložit profil</button></div></form>
 <h2>Telefon: ${esc(p.name)}</h2><div class="panel"><p>Spárovaná zařízení: <b>${mem}</b></p>${PAIR&&PAIR.kid===CK?`<p>Kód pro telefon (platí 15 minut):</p><div class="pair">${PAIR.code}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
-<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div>`);
+<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div><p class="note">Verze ${VER}</p>`);
 }
 function addKidView(){
   show('addkid', `<h1>Přidat dítě</h1><form id="fadd" class="panel"><label for="a1">Jméno</label><input id="a1" maxlength="30" required>
@@ -422,6 +427,7 @@ function splash(img){
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ hiddenAt=Date.now(); return }
+  if(MODE==='kid'&&FAM) remoteNewer();
   if(MODE==='kid'&&FAM&&hiddenAt&&Date.now()-hiddenAt>10*60000){ const c=safeImg(LS.get('welcome')); if(c) splash(c) }
 });
 async function getReward(t){ try{ const s=await getDoc(doc(db,'families',FAM,'config',cfgId(KID,'reward_'+t))); return s.exists()?safeImg(s.data().img):'' }catch(e){ return '' } }
