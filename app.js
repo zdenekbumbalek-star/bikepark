@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02f';
+const VER = '2026-12-02g';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -27,7 +27,7 @@ const THEMES = {
     map:'Mapa bikeparku', places_h:'Traily', garage:'Garáž', g1:'Rám kola', g2:'Helma', gsub:'Za body stylu si vylepši kolo a helmu.', pts:'Body stylu',
     stop:'Ukončit jízdu', again:'Jet znovu', back:'Zpět na trail', go:'Na trať!', learn:'Prohlídka trati', traps:'Kořeny a kameny – pozor na chytáky',
     lvl:'Zelená je lehká, modrá střední, červená těžká a černá je závod.', locked:'Odemkne se po závodu na předchozím trailu', zlock:'Odemkne se po medailích ze 4 tratí',
-    tricks:{3:'Whip!',5:'Tabletop!',7:'360!',10:'Backflip!',13:'Superman!'}, fin:'Cíl!', hi:v=>`Ahoj ${v}, jedeme!`, where:'v bikeparku', short:'Bikepark',
+    tricks:{3:'Whip!',5:'Tabletop!',7:'360!',10:'Backflip!',13:'Superman!'}, fin:'Cíl!', homeImg:'img/bike-home.webp', hi:v=>`Ahoj ${v}, jedeme!`, where:'v bikeparku', short:'Bikepark',
     frames:[['f0','Červená','#e5484d',0],['f1','Modrá','#3b82f6',100],['f2','Limetková','#a3e635',150],['f3','Oranžová','#fb923c',200],['f4','Fialová','#a855f7',300],['f5','Zlatá','#facc15',500]],
     helms:[['h0','Bílá','#f5f5f5',0],['h1','Černá','#262626',80],['h2','Modrá','#2563eb',120],['h3','Neonová','#84cc16',180],['h4','Růžová','#ec4899',250],['h5','Zlatá','#facc15',400]]
   },
@@ -308,6 +308,24 @@ async function share(m,puid){
 }
 
 
+
+/* úvodní obrázek s projíždějícím jezdcem (pokud má motiv vlastní ilustraci) */
+function riderSVG(){
+  const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h);
+  return `<svg class="hrider" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
+<ellipse cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
+<circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
+<g class="spin"><path d="M0-8V8M-8 0H8" stroke="#666" stroke-width="1"/></g><g class="spin" style="transform-origin:26px 0"><path d="M26-8V8M18 0H34" stroke="#666" stroke-width="1"/></g>
+<path d="M0 0L9-13L23-13L26 0M9-13L12 0L0 0M23-13L22-18L18-19" stroke="${fr}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M9-15L15-8L12 0" stroke="#2b2b2b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<path d="M8-14L10-27L19-19" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="12" cy="-32" r="5" fill="#f1c7a0"/><path d="M6.5-33a5.5 5.5 0 0 1 11 0z" fill="${he}"/><path d="M17-34l4 1" stroke="${he}" stroke-width="2" stroke-linecap="round"/>
+</g></svg>`;
+}
+function hero(title){
+  if(!TH.homeImg) return `<h1>${esc(title)}</h1>${strip(.12)}`;
+  return `<div class="hero" style="background-image:url('${TH.homeImg}')"><h1>${esc(title)}</h1>${P.theme==='bike'?riderSVG():''}</div>`;
+}
 /* ---------- týdenní etapy ---------- */
 const fmtD = d => `${+d.slice(8)}. ${+d.slice(5,7)}.`;
 const ekey = e => e.id+'@'+e.grade;
@@ -357,7 +375,7 @@ ${topicCards(e,false)}
 <p class="note">Za celou etapu bonus ${b.etapa||0} min. Pracovní list: ${ld?'rodiče potvrdili ✓':`odevzdej na papíře, rodič ho odškrtne (+${b.list||0} min)`}.</p>`;
   } else et=`<h2>Etapa týdne</h2><div class="panel"><p>Tento týden zatím žádná etapa. Rodiče ji brzy připraví – mezitím můžeš trénovat.</p></div>`;
   const rv=reviewItems().length;
-  show('home', `<h1>${esc(TH.hi(P.voc||P.name))}</h1>${strip(.12)}
+  show('home', `${hero(TH.hi(P.voc||P.name))}
 <div class="panel reward"><div><div class="n">${S.bank} min</div><div class="mut small">vydělaných minut ${TH.unit} · dnes ${S.earned.min}/${CFG.cap}</div></div><button class="btn" data-act="claim" ${S.bank>=5?'':'disabled'}>Vybrat ${Math.floor(S.bank/5)*5||''} min</button></div>
 ${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první pětky ti chybí ${5-S.bank} min.`:`${S.bank%5} min ti zůstane na příště.`}</p>`:''}
 ${msg}${pend?`<p class="note">Čeká na rodiče: ${pend} min.</p>`:''}
