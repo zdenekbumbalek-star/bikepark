@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02e';
+const VER = '2026-12-02f';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -104,7 +104,23 @@ function chips(){
 function medal(b,thr=CFG.thr){ if(b>=100) return '<span class="medal m1">Zlato</span>'; if(b>=90&&b>=thr) return '<span class="medal m2">Stříbro</span>'; if(b>=thr) return '<span class="medal m3">Bronz</span>'; return '' }
 const best = (t,ex,st=S) => (((st.stats||{}).ex||{})[t+':'+ex]||{best:0}).best;
 function unlocked(i){ const k=LETTERS[i]; if(!OB[k]) return false; return i===0 || best(LETTERS[i-1],'zavod')>=CFG.thr }
-function show(view, html){ VIEW=view; app.innerHTML=html; window.scrollTo(0,0) }
+/* keep = obnovení stejné obrazovky (živá data): zachová pozici, otevřené sekce a rozepsané formuláře */
+let pendingRe=null, dirty=false;
+function show(view, html, keep){
+  if(keep&&VIEW===view){
+    if(app.__last===html) return;
+    const ae=document.activeElement;
+    if(dirty||(ae&&app.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))){ pendingRe=view; return }
+    const y=window.scrollY, open=[...app.querySelectorAll('details[open] summary')].map(x=>x.textContent);
+    app.innerHTML=html; app.__last=html;
+    app.querySelectorAll('details summary').forEach(x=>{ if(open.includes(x.textContent)) x.parentElement.open=true });
+    window.scrollTo(0,y); return;
+  }
+  VIEW=view; dirty=false; pendingRe=null; app.innerHTML=html; app.__last=html; window.scrollTo(0,0);
+}
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200) }
+document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#app form')) dirty=true });
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(pendingRe&&!dirty&&!(document.activeElement&&app.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){ const v=pendingRe; pendingRe=null; if(v==='coach'&&VIEW==='coach') coach(); if(v==='home'&&VIEW==='home') home(true) } },250));
 
 /* obsah podle úrovně a motivu dítěte */
 function content(t){
@@ -331,7 +347,7 @@ function reviewItems(){
   const C=content('ALL');
   return [...C.slova.filter(w=>w.m&&w.m.split('_').length===2&&keys.has(w.w)).map(gw), ...C.vety.filter(v=>keys.has(v.why.split(' – ')[0])).map(gs)];
 }
-function home(){
+function home(keep){
   dayCheck(); creditAll(); const pend=PEND.reduce((a,r)=>a+(r.m||0),0), e=curEtapa();
   let et='';
   if(e){ const pr=eProg(e), dp=dailyPick(e), b=pk(e).bonus||{}, ld=ECONF.list&&ECONF.list[e.id];
@@ -348,7 +364,7 @@ ${msg}${pend?`<p class="note">Čeká na rodiče: ${pend} min.</p>`:''}
 ${et}
 ${kidChallenges()}
 ${rv>=4?`<h2>Opakovačka</h2><button class="item" data-act="review"><span class="dot lv-b"></span><span><span class="t">Slova, ve kterých chybuješ</span><br><span class="s">${Math.min(rv,10)} otázek · body a trocha minut</span></span></button>`:''}
-<div class="row"><button class="btn sec" data-act="training">Trénink</button><button class="btn sec" data-act="archive">Archiv</button><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`);
+<div class="row"><button class="btn sec" data-act="training">Trénink</button><button class="btn sec" data-act="archive">Archiv</button><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`, keep);
   setTimeout(checkRewards,400);
   if(msg&&!msgT) msgT=setTimeout(()=>{ msg=''; msgT=null },8000);
 }
@@ -563,16 +579,16 @@ async function kidStart(){
     if(!img){ LS.del('welcome'); return }
     if(img!==cached){ LS.set('welcome',img); if(!cached) splash(img) }
   }).catch(()=>{});
-  onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'settings')), s=>{ CFG=Object.assign({thr:80,per:5,cap:30},s.exists()?s.data():{}); if(VIEW==='home') home() }, ()=>{});
-  onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'etapy')), s=>{ ECONF=s.exists()?s.data():{}; if(['home','archive'].includes(VIEW)) home() }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'settings')), s=>{ CFG=Object.assign({thr:80,per:5,cap:30},s.exists()?s.data():{}); if(VIEW==='home') home(true) }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'etapy')), s=>{ ECONF=s.exists()?s.data():{}; if(VIEW==='home') home(true) }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'config','parents'), s=>{ PARENTS=(s.exists()&&s.data().list)||[] }, ()=>{});
-  onSnapshot(doc(db,'families',FAM,'config','challenges'), s=>{ CHAL=(s.exists()&&s.data().list)||[]; if(VIEW==='home') home() }, ()=>{});
-  onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home() } }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config','challenges'), s=>{ CHAL=(s.exists()&&s.data().list)||[]; if(VIEW==='home') home(true) }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home(true) } }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'kid',KID), s=>{
     const d=s.exists()?s.data():null; if(!d) return;
     if(rn(d)>rn(S)) adopt(d);
   }, ()=>{});
-  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ const all=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); PEND=all.filter(r=>r.type!=='ch'); PENDCH=all.filter(r=>r.type==='ch').map(r=>r.ch); if(VIEW==='home') home() }, ()=>{});
+  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ const all=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); PEND=all.filter(r=>r.type!=='ch'); PENDCH=all.filter(r=>r.type==='ch').map(r=>r.ch); if(VIEW==='home') home(true) }, ()=>{});
   await loadAllEtapy(P.level||4);
   dayCheck(); chips(); home();
 }
@@ -636,7 +652,7 @@ function imgRow(id,label,hint){
   const im=safeImg((CONF[cfgId(CK,id)]||{}).img);
   return `<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${im?`<img class="thumb" src="${im}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>${esc(label)}</b><br><span class="small mut">${im?'Obrázek nahrán':hint||'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${im?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="${id}" hidden></label>${im?`<button class="btn sec" data-act="rwdel" data-t="${id}">Odebrat</button>`:''}</div>`;
 }
-function coach(note){
+function coach(note,top){
   const p=ckProfile(), th=THEMES[p.theme]||THEMES.bike, cfg=Object.assign({thr:80,per:5,cap:30},CONF[cfgId(CK,'settings')]||{});
   const k=K?Object.assign(fresh(),K):null, t=today();
   const d=k&&k.days[t]||{sec:0,rounds:0}, earnedToday=k&&k.earned.date===t?k.earned.min:0;
@@ -670,7 +686,8 @@ ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.
 <div class="row"><button class="btn">Uložit profil</button></div></form>
 <h2>Telefon: ${esc(p.name)}</h2><div class="panel"><p>Spárovaná zařízení: <b>${mem}</b></p>${PAIR&&PAIR.kid===CK?`<p>Kód pro telefon (platí 15 minut):</p><div class="pair">${PAIR.code}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
 ${coachParents()}
-<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div><p class="note">Verze ${VER}</p>`);
+<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div><p class="note">Verze ${VER}</p>`, !top);
+  if(note&&!top) toast(note);
 }
 function addKidView(){
   show('addkid', `<h1>Přidat dítě</h1><form id="fadd" class="panel"><label for="a1">Jméno</label><input id="a1" maxlength="30" required>
@@ -817,13 +834,13 @@ document.addEventListener('click', e=>{
   else if(a==='invitep') inviteParent();
   else if(a==='rmparent'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu odebrat?'; b.classList.add('warn'); return } rmParent(b.dataset.id) }
   else if(a==='paircode') pairCode();
-  else if(a==='ck'){ CK=b.dataset.id; LS.set('ck',CK); PAIR=null; subKid(); coach() }
+  else if(a==='ck'){ CK=b.dataset.id; LS.set('ck',CK); PAIR=null; subKid(); coach(null,true) }
   else if(a==='addkid') addKidView();
   else if(a==='rst'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu smazat?'; b.classList.add('warn'); return } doReset(b.dataset.scope,b.dataset.t,b.dataset.ex) }
   else if(a==='logout'){ signOut(auth); LS.del('mode'); MODE=null; started=false; FAM=null; location.reload() }
 });
 document.addEventListener('submit', e=>{
-  e.preventDefault(); const f=e.target;
+  e.preventDefault(); const f=e.target; dirty=false;
   if(f.id==='fpair'){ const v=$('#pc').value.trim(); if(/^\d{6}$/.test(v)) doPair(v); else pairView('Kód má 6 číslic.') }
   if(f.id==='fset'){
     const n=(id,lo,hi,d)=>{ const v=parseInt($(id).value,10); return isNaN(v)?d:Math.min(hi,Math.max(lo,v)) };
