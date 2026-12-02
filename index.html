@@ -116,11 +116,12 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:600;min-height:40
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--acc);color:#1b1400;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center}
 .hero{position:relative;border-radius:20px;overflow:hidden;width:100%;aspect-ratio:3/2;max-height:340px;background:#2a5c3c center 70%/cover no-repeat;margin:10px 0 14px;box-shadow:0 10px 28px rgba(0,0,0,.35)}
 .hero h1{position:absolute;top:14px;left:18px;right:18px;margin:0;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55)}
-.hrider{position:absolute;bottom:5%;width:18%;max-width:96px;animation:ride 11s linear infinite}
-.hrider .hop{animation:hop 2.75s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 80%}
-.hrider .spin{animation:spin .5s linear infinite;transform-box:view-box;transform-origin:0 0}
-@keyframes ride{0%{left:-20%}100%{left:105%}}
-@keyframes hop{0%,55%,100%{transform:none}70%{transform:translateY(-34%) rotate(-12deg)}85%{transform:translateY(-8%) rotate(4deg)}}
+.hrider{position:absolute;left:-20%;top:90%;width:16%;max-width:110px;transform-origin:50% 88%;will-change:transform,left,top;overflow:visible}
+.hrider.air .shd{opacity:0}
+.hrider .spin{animation:spin .35s linear infinite;transform-box:view-box;transform-origin:0 0}
+.tlabel{position:absolute;transform:translate(-50%,-100%);font-weight:900;font-size:clamp(14px,4vw,20px);color:#ffd23f;text-shadow:0 2px 0 #000,0 0 8px rgba(0,0,0,.6);pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+.dust{position:absolute;width:44px;height:16px;border-radius:50%;background:radial-gradient(rgba(214,160,104,.85),rgba(214,160,104,0) 70%);pointer-events:none;animation:dust .7s ease-out forwards}
+@keyframes dust{from{opacity:1}to{opacity:0;width:90px;height:30px}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .demobar{position:sticky;top:0;z-index:20;background:#ffd23f;color:#1b1400;font-weight:700;font-size:14px;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

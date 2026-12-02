@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02h';
+const VER = '2026-12-02i';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -316,7 +316,7 @@ async function share(m,puid){
 function riderSVG(){
   const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h);
   return `<svg class="hrider" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
-<ellipse cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
+<ellipse class="shd" cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
 <circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
 <g class="spin"><path d="M0-8V8M-8 0H8" stroke="#666" stroke-width="1"/></g><g class="spin" style="transform-origin:26px 0"><path d="M26-8V8M18 0H34" stroke="#666" stroke-width="1"/></g>
 <path d="M0 0L9-13L23-13L26 0M9-13L12 0L0 0M23-13L22-18L18-19" stroke="${fr}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
@@ -324,6 +324,42 @@ function riderSVG(){
 <path d="M8-14L10-27L19-19" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="12" cy="-32" r="5" fill="#f1c7a0"/><path d="M6.5-33a5.5 5.5 0 0 1 11 0z" fill="${he}"/><path d="M17-34l4 1" stroke="${he}" stroke-width="2" stroke-linecap="round"/>
 </g></svg>`;
+}
+/* trasa jezdce po skocích v ilustraci bike-home (souřadnice v % obrázku; a = ve vzduchu, l = dopad) */
+const ROUTE=[[16,31],[19,35],[22,39],[27,44],[29,47],[24,50],[18,51.5],[21,54],[26,57],[30,54.5],[34,51,'a'],[38,48.5,'a'],[43,49,'a'],[48,52.5,'a'],[53,58,'l'],[57,61.5],[61,65.5],[62.5,69],[64.5,66],[66.5,63.5],[69,58,'a'],[72,55,'a'],[75.5,56,'a'],[78.5,60,'a'],[81,66,'l'],[88,73],[96,81],[108,90]];
+const HTRICKS=[['Backflip!','flip'],['360!','spin'],['Tabletop!','table'],['Whip!','whip']];
+function startHero(){
+  const el=document.querySelector('.hero .hrider'); if(!el||el.__run) return; el.__run=1;
+  const hero=el.parentElement, lab=document.createElement('div'); lab.className='tlabel'; hero.appendChild(lab);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.style.left='40%'; el.style.top='86%'; el.style.transform='translate(-50%,-88%) scale(1.05)'; return }
+  const seg=[]; let T=0;
+  for(let i=1;i<ROUTE.length;i++){ const a=ROUTE[i-1], b=ROUTE[i], air=b[2]==='a'||b[2]==='l'&&a[2]==='a'; const d=Math.hypot((b[0]-a[0])*1.5,b[1]-a[1])*(air?46:30); seg.push({a,b,t0:T,t1:T+d,air}); T+=d }
+  const spans=[]; let cur=null; seg.forEach(g=>{ if(g.air){ if(!cur){ cur={t0:g.t0}; spans.push(cur) } cur.t1=g.t1 } else cur=null });
+  const PAUSE=900; let t0=null, cyc=-1, tr=[];
+  const frame=ts=>{
+    if(!el.isConnected) return;
+    if(t0===null) t0=ts;
+    const c=Math.floor((ts-t0)/(T+PAUSE)), t=(ts-t0)%(T+PAUSE);
+    if(c!==cyc){ cyc=c; tr=spans.map(()=>HTRICKS[Math.floor(Math.random()*HTRICKS.length)]) }
+    if(t>T){ el.style.opacity=0; lab.style.opacity=0; return requestAnimationFrame(frame) }
+    el.style.opacity=1;
+    const g=seg.find(x=>t<=x.t1)||seg[seg.length-1], k=(t-g.t0)/(g.t1-g.t0);
+    const x=g.a[0]+(g.b[0]-g.a[0])*k, y=g.a[1]+(g.b[1]-g.a[1])*k;
+    const dx=(g.b[0]-g.a[0])*1.5, dy=g.b[1]-g.a[1], dir=dx<0?-1:1;
+    let ang=Math.atan2(dy,Math.abs(dx))*180/Math.PI; ang=Math.max(-40,Math.min(40,ang));
+    const sc=0.3+Math.max(0,y-30)/60*0.8; let sx=1, extra=0, lt='';
+    const si=spans.findIndex(sp=>t>=sp.t0&&t<=sp.t1);
+    if(si>=0){ const sp=spans[si], u=(t-sp.t0)/(sp.t1-sp.t0), m=tr[si][1]; lt=tr[si][0];
+      if(m==='flip') extra=-360*u; if(m==='spin') sx=Math.cos(u*2*Math.PI)>=0?1:-1; if(m==='table') extra=-38*Math.sin(Math.PI*u); if(m==='whip') extra=28*Math.sin(Math.PI*u)*Math.sin(3*Math.PI*u);
+      ang=ang*(1-Math.sin(Math.PI*u)) }
+    if(si<0&&el.__air){ const p=document.createElement('span'); p.className='dust'; p.style.left=x+'%'; p.style.top=y+'%'; p.style.transform=`translate(-50%,-50%) scale(${sc})`; hero.appendChild(p); setTimeout(()=>p.remove(),700) }
+    el.__air=si>=0; el.classList.toggle('air',si>=0);
+    el.style.left=x+'%'; el.style.top=y+'%';
+    el.style.transform=`translate(-50%,-88%) scale(${sc*dir*sx},${sc}) rotate(${ang+extra}deg)`;
+    if(lt){ lab.textContent=lt; lab.style.left=x+'%'; lab.style.top=(y-14*sc-6)+'%'; lab.style.opacity=1 } else lab.style.opacity=0;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 function hero(title){
   if(!TH.homeImg) return `<h1>${esc(title)}</h1>${strip(.12)}`;
@@ -386,7 +422,7 @@ ${et}
 ${kidChallenges()}
 ${rv>=4?`<h2>Opakovačka</h2><button class="item" data-act="review"><span class="dot lv-b"></span><span><span class="t">Slova, ve kterých chybuješ</span><br><span class="s">${Math.min(rv,10)} otázek · body a trocha minut</span></span></button>`:''}
 <div class="row"><button class="btn sec" data-act="training">Trénink</button><button class="btn sec" data-act="archive">Archiv</button><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`, keep);
-  setTimeout(checkRewards,400);
+  setTimeout(checkRewards,400); setTimeout(startHero,60);
   if(msg&&!msgT) msgT=setTimeout(()=>{ msg=''; msgT=null },8000);
 }
 let msgT=null;
