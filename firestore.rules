@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function owner(fam) { return signed() && request.auth.uid == fam; }
+    function parent(fam) { return owner(fam) || (signed() && exists(/databases/$(database)/documents/families/$(fam)/parents/$(request.auth.uid))); }
+    function member(fam) { return signed() && exists(/databases/$(database)/documents/families/$(fam)/members/$(request.auth.uid)); }
+    function pairOf(code) { return get(/databases/$(database)/documents/pair/$(code)).data; }
+    match /pair/{code} {
+      allow get: if signed();
+      allow create, update: if signed() && parent(request.resource.data.fam);
+      allow delete: if signed() && parent(resource.data.fam);
+    }
+    match /parentOf/{uid} {
+      allow get: if signed() && request.auth.uid == uid;
+      allow create: if signed() && request.auth.uid == uid
+        && pairOf(request.resource.data.code).role == 'parent'
+        && pairOf(request.resource.data.code).fam == request.resource.data.fam
+        && pairOf(request.resource.data.code).exp > request.time;
+    }
+    match /families/{fam} {
+      allow read, write: if parent(fam);
+      match /parents/{uid} {
+        allow read, delete: if parent(fam);
+        allow create: if signed() && request.auth.uid == uid
+          && pairOf(request.resource.data.code).role == 'parent'
+          && pairOf(request.resource.data.code).fam == fam
+          && pairOf(request.resource.data.code).exp > request.time;
+      }
+      match /members/{uid} {
+        allow read, delete: if parent(fam);
+        allow get: if signed() && request.auth.uid == uid;
+        allow create: if signed() && request.auth.uid == uid
+          && pairOf(request.resource.data.code).fam == fam
+          && pairOf(request.resource.data.code).exp > request.time;
+      }
+      match /kid/{d} { allow read, write: if parent(fam) || member(fam); }
+      match /config/{d} { allow read: if parent(fam) || member(fam); allow write: if parent(fam); }
+      match /req/{id} {
+        allow read: if parent(fam) || member(fam);
+        allow create: if member(fam);
+        allow update, delete: if parent(fam);
+      }
+      match /log/{id} { allow read, create: if parent(fam); }
+    }
+  }
+}
