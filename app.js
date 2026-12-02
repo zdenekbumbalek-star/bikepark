@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02m';
+const VER = '2026-12-02n';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -123,10 +123,11 @@ function show(view, html, keep){
     const y=window.scrollY, open=[...app.querySelectorAll('details[open] summary')].map(x=>x.textContent);
     app.innerHTML=html; app.__last=html;
     app.querySelectorAll('details summary').forEach(x=>{ if(open.includes(x.textContent)) x.parentElement.open=true });
-    window.scrollTo(0,y); return;
+    window.scrollTo(0,y); setTimeout(animScenes,60); return;
   }
-  VIEW=view; dirty=false; pendingRe=null; app.innerHTML=html; app.__last=html; window.scrollTo(0,0);
+  VIEW=view; dirty=false; pendingRe=null; app.innerHTML=html; app.__last=html; window.scrollTo(0,0); setTimeout(animScenes,60);
 }
+function animScenes(){ try{ startHero(); startBanner() }catch(e){ console.warn(e) } }
 function toast(t){ const d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),3200) }
 document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#app form')) dirty=true });
 document.addEventListener('focusout',()=>setTimeout(()=>{ if(pendingRe&&!dirty&&!(document.activeElement&&app.contains(document.activeElement)&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){ const v=pendingRe; pendingRe=null; if(v==='coach'&&VIEW==='coach') coach(); if(v==='home'&&VIEW==='home') home(true) } },250));
@@ -283,7 +284,7 @@ ${O.chytaky.length?`<h2>${TH.traps}</h2><div class="list">${O.chytaky.map(c=>`<d
 }
 function garage(note){
   const sw=(arr,slot)=>arr.map(x=>{ const own=S.gar.own.includes(x[0]), sel=S.gar[slot]===x[0]; return `<button class="swb ${sel?'sel':''}" data-act="buy" data-id="${x[0]}" data-slot="${slot}"><i style="background:${x[2]}"></i><span>${x[1]}<small>${sel?'Vybráno':own?'Máš':x[3]+' bodů'}</small></span></button>` }).join('');
-  show('garage', `${imgOf('garage')?banner(TH.garage,'garage',riderSVG('gsprite')):`<h1>${TH.garage}</h1>${strip(.45)}`}<p class="mut">${TH.gsub} Máš <b class="fill">${S.pts}</b> bodů.</p>
+  show('garage', `${imgOf('garage')?banner(TH.garage,'garage',P.theme==='dance'?'':riderSVG('gsprite')):`<h1>${TH.garage}</h1>${strip(.45)}`}<p class="mut">${TH.gsub} Máš <b class="fill">${S.pts}</b> bodů.</p>
 ${note?`<div class="fb no">${note}</div>`:''}<h2>${TH.g1}</h2><div class="sw">${sw(TH.frames,'f')}</div><h2>${TH.g2}</h2><div class="sw">${sw(TH.helms,'h')}</div>
 <div class="row"><button class="btn sec" data-act="home">${TH.map}</button></div>`);
 }
@@ -432,7 +433,7 @@ const HTRICKS=[['Backflip!','flip'],['360!','spin'],['Tabletop!','table'],['Whip
 const DROUTE=[[-8,84],[12,83],[24,82],[30,79,'a'],[35,75,'a'],[40,76,'a'],[45,81,'l'],[55,81],[62,80],[67,77,'a'],[72,73,'a'],[77,74,'a'],[82,80,'l'],[95,82],[110,84]];
 const DTRICKS=[['Piruetka!','spin'],['Skok!','table'],['Hvězda!','flip'],['Otočka!','spin']];
 function startHero(){
-  const el=document.querySelector('.hero .hrider'); if(!el||el.__run) return; el.__run=1;
+  const el=document.querySelector('.hero:not(.banner) .hrider'); if(!el||el.__run) return; el.__run=1;
   const hero=el.parentElement, lab=document.createElement('div'); lab.className='tlabel'; hero.appendChild(lab);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.style.left='40%'; el.style.top='86%'; el.style.transform='translate(-50%,-88%) scale(1.05)'; return }
   const seg=[]; let T=0;
@@ -469,9 +470,48 @@ function hero(title){
   const im=imgOf('home'); if(!im) return `<h1>${esc(title)}</h1>${strip(.12)}`;
   return `<div class="hero" style="background-image:url('${im}')"><h1>${esc(title)}</h1>${riderSVG()}</div>`;
 }
+/* scény s pohyblivou postavičkou v bannerech (souřadnice v % banneru) */
+const BSCENE={bike:{trenink:{m:'pump',y:82},cj:{m:'ride',y:91},mat:{m:'far',y:60,s:.55},cteni:{m:'far',y:60,s:.55}},
+  dance:{mat:{m:'hop',y:93},trenink:{m:'hop',y:94},cteni:{m:'twirl',x:56,y:95},satnik:{m:'twirl',x:50,y:95}}};
+const sceneOf=key=>{ const k=key==='garage'?(P.theme==='dance'?'satnik':'garaz'):key; return (BSCENE[P.theme]||{})[k]?k:'' };
 function banner(title,key,extra){
   const im=imgOf(key); if(!im) return `<h1>${esc(title)}</h1>`;
-  return `<div class="hero banner" style="background-image:url('${im}')"><h1>${esc(title)}</h1>${extra||''}</div>`;
+  const sc=extra?'':sceneOf(key);
+  return `<div class="hero banner" ${sc?`data-scene="${sc}"`:''} style="background-image:url('${im}')"><h1>${esc(title)}</h1>${extra||(sc?riderSVG():'')}</div>`;
+}
+function startBanner(){
+  const b=document.querySelector('.hero.banner[data-scene]'), el=b&&b.querySelector('.hrider'); if(!el||el.__run) return; el.__run=1;
+  const C=BSCENE[P.theme][b.dataset.scene], m=C.m, base=C.y, s0=C.s||1;
+  const lab=document.createElement('div'); lab.className='tlabel'; b.appendChild(lab);
+  const put=(x,y,sc,ang,sx)=>{ el.style.left=x+'%'; el.style.top=y+'%'; el.style.transform=`translate(-50%,-88%) scale(${sc*sx},${sc}) rotate(${ang}deg)` };
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){ put(C.x||50,base,s0,0,1); return }
+  const TRK=P.theme==='dance'?DTRICKS:HTRICKS, DUR={ride:6500,pump:7500,far:9000,hop:8500,twirl:4200}[m], PAUSE=m==='twirl'?0:1100;
+  let t0=null, cyc=-1, trk=TRK[0];
+  const arc=(u,a,b)=>u>a&&u<b?Math.sin(Math.PI*(u-a)/(b-a)):0, inA=(u,a,b)=>u>a&&u<b?(u-a)/(b-a):-1;
+  const frame=ts=>{
+    if(!el.isConnected) return;
+    if(t0===null) t0=ts;
+    const c=Math.floor((ts-t0)/(DUR+PAUSE)), t=(ts-t0)%(DUR+PAUSE);
+    if(c!==cyc){ cyc=c; trk=TRK[Math.floor(Math.random()*TRK.length)] }
+    if(t>DUR){ el.style.opacity=0; lab.style.opacity=0; return requestAnimationFrame(frame) }
+    el.style.opacity=1;
+    const u=t/DUR; let x=-12+124*u, y=base, ang=0, sx=1, sc=s0, lt='', air=false;
+    const trick=(k)=>{ const mm=trk[1]; lt=trk[0]; air=true;
+      if(mm==='flip') ang=-360*k; else if(mm==='spin') sx=Math.cos(k*2*Math.PI)>=0?1:-1; else if(mm==='table') ang=-38*Math.sin(Math.PI*k); else ang=28*Math.sin(Math.PI*k)*Math.sin(3*Math.PI*k) };
+    if(m==='ride'){ const k=inA(u,.42,.6); if(k>=0){ y=base-16*Math.sin(Math.PI*k); trick(k) } }
+    else if(m==='pump'){ const ph=x/9*Math.PI; y=base-5*Math.abs(Math.sin(ph)); ang=-Math.atan(5*Math.cos(ph)*Math.sign(Math.sin(ph))*Math.PI/9/1.5)*180/Math.PI*.9;
+      const k=inA(u,.45,.66); if(k>=0){ y=base-5-20*Math.sin(Math.PI*k); ang=0; trick(k) } }
+    else if(m==='far'){ const k=inA(u,.4,.58); if(k>=0){ y=base-9*Math.sin(Math.PI*k); trick(k) } }
+    else if(m==='hop'){ x=-10+120*u; const jumps=[[.12,.24],[.4,.54],[.7,.82]];
+      jumps.forEach((j,i)=>{ const k=inA(u,j[0],j[1]); if(k>=0){ y=base-(i===1?20:13)*Math.sin(Math.PI*k); air=true; if(i===1) trick(k); else ang=-8*Math.sin(Math.PI*k) } });
+      const sp=inA(u,.28,.36); if(sp>=0) sx=Math.cos(sp*4*Math.PI)>=0?1:-1; const sp2=inA(u,.58,.66); if(sp2>=0) sx=Math.cos(sp2*4*Math.PI)>=0?1:-1 }
+    else if(m==='twirl'){ x=C.x; const sp=inA(u,0,.36); if(sp>=0) sx=Math.cos(sp*6*Math.PI)>=0?1:-1;
+      const k=inA(u,.48,.7); if(k>=0){ y=base-18*Math.sin(Math.PI*k); trick(k) } else ang=3*Math.sin(u*4*Math.PI) }
+    el.classList.toggle('air',air); put(x,y,sc,ang,sx);
+    if(lt){ lab.textContent=lt; lab.style.left=x+'%'; lab.style.top=Math.max(8,y-(m==='far'?16:38))+'%'; lab.style.opacity=1 } else lab.style.opacity=0;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 /* ---------- týdenní etapy ---------- */
 const fmtD = d => `${+d.slice(8)}. ${+d.slice(5,7)}.`;
