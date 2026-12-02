@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02j';
+const VER = '2026-12-02k';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -27,7 +27,7 @@ const THEMES = {
     map:'Mapa bikeparku', places_h:'Traily', garage:'Garáž', g1:'Rám kola', g2:'Helma', gsub:'Za body stylu si vylepši kolo a helmu.', pts:'Body stylu',
     stop:'Ukončit jízdu', again:'Jet znovu', back:'Zpět na trail', go:'Na trať!', learn:'Prohlídka trati', traps:'Kořeny a kameny – pozor na chytáky',
     lvl:'Zelená je lehká, modrá střední, červená těžká a černá je závod.', locked:'Odemkne se po závodu na předchozím trailu', zlock:'Odemkne se po medailích ze 4 tratí',
-    tricks:{3:'Whip!',5:'Tabletop!',7:'360!',10:'Backflip!',13:'Superman!'}, fin:'Cíl!', homeImg:'img/bike-home.webp', hi:v=>`Ahoj ${v}, jedeme!`, where:'v bikeparku', short:'Bikepark',
+    tricks:{3:'Whip!',5:'Tabletop!',7:'360!',10:'Backflip!',13:'Superman!'}, fin:'Cíl!',  hi:v=>`Ahoj ${v}, jedeme!`, where:'v bikeparku', short:'Bikepark',
     frames:[['f0','Červená','#e5484d',0],['f1','Modrá','#3b82f6',100],['f2','Limetková','#a3e635',150],['f3','Oranžová','#fb923c',200],['f4','Fialová','#a855f7',300],['f5','Zlatá','#facc15',500]],
     helms:[['h0','Bílá','#f5f5f5',0],['h1','Černá','#262626',80],['h2','Modrá','#2563eb',120],['h3','Neonová','#84cc16',180],['h4','Růžová','#ec4899',250],['h5','Zlatá','#facc15',400]]
   },
@@ -44,6 +44,10 @@ const THEMES = {
     helms:[['h0','Bílá','#f5f5f5',0],['h1','Růžová','#f472b6',80],['h2','Žlutá','#fde047',120],['h3','Mátová','#6ee7b7',180],['h4','Červená','#ef4444',250],['h5','Zlatá','#facc15',400]]
   }
 };
+/* ilustrace: img/<motiv>-<klíč>.webp */
+const IMGS = {bike:['home','cj','mat','cteni','trenink','garaz'], dance:['home','mat','cteni','trenink','satnik']};
+const SUBJ = {'Čeština':'cj','Matematika':'mat','Čtení':'cteni'};
+const imgOf = (key,theme=P.theme) => { const k=key==='garage'?(theme==='dance'?'satnik':'garaz'):key; return (IMGS[theme]||[]).includes(k)?`img/${theme}-${k}.webp`:'' };
 const DEF_KID = {id:'state',name:'Štěpán',voc:'Štěpáne',theme:'bike',level:4,g:'m'};
 const kidTitle = p => p.theme==='dance' ? `Taneční studio – ${p.name}` : (p.id==='state' ? 'Štěpánův bikepark' : `Bikepark – ${p.name}`);
 const cfgId = (kid,base) => kid==='state' ? base : base+'@'+kid;
@@ -258,7 +262,7 @@ ${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', '
 /* ---------- obrazovky dítěte ---------- */
 function training(){
   const last=ORD()[LETTERS.length-1], bigU=best(last,'zavod')>=CFG.thr, L=KLEVEL(P);
-  show('training', `<h1>Trénink</h1><p class="mut">Stálé ${TH.places_h.toLowerCase()} se vším učivem vyjmenovaných slov.</p>${strip(.3)}
+  show('training', `${banner('Trénink','trenink')}<p class="mut">Stálé ${TH.places_h.toLowerCase()} se vším učivem vyjmenovaných slov.</p>${imgOf('trenink')?'':strip(.3)}
 <div class="list">${ORD().map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t}"`:'disabled'}><span class="dot lv-l">${t}</span><span><span class="t">${esc(tname(t))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t:OB[t]?TH.locked:'Zamčeno – brzy'}</span></span>${u?medal(best(t,'zavod')):''}</button>` }).join('')}
 <button class="item" ${bigU?'data-act="bigrace"':'disabled'}><span class="dot lv-k"></span><span><span class="t">${TH.big}</span><br><span class="s">${bigU?`${L.big[0]+L.big[1]} otázek ze všech vyjmenovaných slov`:`Odemkne se po: ${esc(tname(last))}`}</span></span>${bigU?medal(best('ALL','zavod')):''}</button></div>
 <div class="row"><button class="btn sec" data-act="home">Domů</button></div>`);
@@ -279,7 +283,7 @@ ${O.chytaky.length?`<h2>${TH.traps}</h2><div class="list">${O.chytaky.map(c=>`<d
 }
 function garage(note){
   const sw=(arr,slot)=>arr.map(x=>{ const own=S.gar.own.includes(x[0]), sel=S.gar[slot]===x[0]; return `<button class="swb ${sel?'sel':''}" data-act="buy" data-id="${x[0]}" data-slot="${slot}"><i style="background:${x[2]}"></i><span>${x[1]}<small>${sel?'Vybráno':own?'Máš':x[3]+' bodů'}</small></span></button>` }).join('');
-  show('garage', `<h1>${TH.garage}</h1><p class="mut">${TH.gsub} Máš <b class="fill">${S.pts}</b> bodů.</p>${strip(.45)}
+  show('garage', `${imgOf('garage')?banner(TH.garage,'garage',riderSVG('gsprite')):`<h1>${TH.garage}</h1>${strip(.45)}`}<p class="mut">${TH.gsub} Máš <b class="fill">${S.pts}</b> bodů.</p>
 ${note?`<div class="fb no">${note}</div>`:''}<h2>${TH.g1}</h2><div class="sw">${sw(TH.frames,'f')}</div><h2>${TH.g2}</h2><div class="sw">${sw(TH.helms,'h')}</div>
 <div class="row"><button class="btn sec" data-act="home">${TH.map}</button></div>`);
 }
@@ -316,9 +320,16 @@ async function share(m,puid){
 
 
 /* úvodní obrázek s projíždějícím jezdcem (pokud má motiv vlastní ilustraci) */
-function riderSVG(){
+function riderSVG(cls){
   const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h);
-  return `<svg class="hrider" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
+  if(P.theme==='dance') return `<svg class="${cls||'hrider'} dancer" viewBox="-4 -46 34 58" aria-hidden="true"><g class="hop">
+<ellipse class="shd" cx="13" cy="10.5" rx="11" ry="2" fill="rgba(0,0,0,.3)"/>
+<path d="M11-4L9 9M15-4L17 9" stroke="#f1c7a0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="8" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/><ellipse cx="18" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/>
+<path d="M2-2L13-19L24-2Z" fill="${fr}"/><path d="M10-18L16-18L15-27L11-27Z" fill="${fr}"/>
+<path d="M11-25L2-33M15-25L24-33" stroke="#f1c7a0" stroke-width="2.2" stroke-linecap="round"/>
+<circle cx="13" cy="-31.5" r="4.5" fill="#f1c7a0"/><path d="M8.5-32.5a4.5 4.5 0 0 1 9 0z" fill="#5b3a1e"/><circle cx="13" cy="-38" r="3" fill="#5b3a1e"/>
+<path d="M8.5-39.5L13-38L8.5-36ZM17.5-39.5L13-38L17.5-36Z" fill="${he}"/></g></svg>`;
+  return `<svg class="${cls||'hrider'}" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
 <ellipse class="shd" cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
 <circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
 <g class="spin"><path d="M0-8V8M-8 0H8" stroke="#666" stroke-width="1"/></g><g class="spin" style="transform-origin:26px 0"><path d="M26-8V8M18 0H34" stroke="#666" stroke-width="1"/></g>
@@ -331,26 +342,29 @@ function riderSVG(){
 /* trasa jezdce po skocích v ilustraci bike-home (souřadnice v % obrázku; a = ve vzduchu, l = dopad) */
 const ROUTE=[[16,31],[19,35],[22,39],[27,44],[29,47],[24,50],[18,51.5],[21,54],[26,57],[30,54.5],[34,51,'a'],[38,48.5,'a'],[43,49,'a'],[48,52.5,'a'],[53,58,'l'],[57,61.5],[61,65.5],[62.5,69],[64.5,66],[66.5,63.5],[69,58,'a'],[72,55,'a'],[75.5,56,'a'],[78.5,60,'a'],[81,66,'l'],[88,73],[96,81],[108,90]];
 const HTRICKS=[['Backflip!','flip'],['360!','spin'],['Tabletop!','table'],['Whip!','whip']];
+const DROUTE=[[-8,84],[12,83],[24,82],[30,79,'a'],[35,75,'a'],[40,76,'a'],[45,81,'l'],[55,81],[62,80],[67,77,'a'],[72,73,'a'],[77,74,'a'],[82,80,'l'],[95,82],[110,84]];
+const DTRICKS=[['Piruetka!','spin'],['Skok!','table'],['Hvězda!','flip'],['Otočka!','spin']];
 function startHero(){
   const el=document.querySelector('.hero .hrider'); if(!el||el.__run) return; el.__run=1;
   const hero=el.parentElement, lab=document.createElement('div'); lab.className='tlabel'; hero.appendChild(lab);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){ el.style.left='40%'; el.style.top='86%'; el.style.transform='translate(-50%,-88%) scale(1.05)'; return }
   const seg=[]; let T=0;
-  for(let i=1;i<ROUTE.length;i++){ const a=ROUTE[i-1], b=ROUTE[i], air=b[2]==='a'||b[2]==='l'&&a[2]==='a'; const d=Math.hypot((b[0]-a[0])*1.5,b[1]-a[1])*(air?46:30); seg.push({a,b,t0:T,t1:T+d,air}); T+=d }
+  const dance=P.theme==='dance', RT=dance?DROUTE:ROUTE, TRK=dance?DTRICKS:HTRICKS;
+  for(let i=1;i<RT.length;i++){ const a=RT[i-1], b=RT[i], air=b[2]==='a'||b[2]==='l'&&a[2]==='a'; const d=Math.hypot((b[0]-a[0])*1.5,b[1]-a[1])*(air?46:30); seg.push({a,b,t0:T,t1:T+d,air}); T+=d }
   const spans=[]; let cur=null; seg.forEach(g=>{ if(g.air){ if(!cur){ cur={t0:g.t0}; spans.push(cur) } cur.t1=g.t1 } else cur=null });
   const PAUSE=900; let t0=null, cyc=-1, tr=[];
   const frame=ts=>{
     if(!el.isConnected) return;
     if(t0===null) t0=ts;
     const c=Math.floor((ts-t0)/(T+PAUSE)), t=(ts-t0)%(T+PAUSE);
-    if(c!==cyc){ cyc=c; tr=spans.map(()=>HTRICKS[Math.floor(Math.random()*HTRICKS.length)]) }
+    if(c!==cyc){ cyc=c; tr=spans.map(()=>TRK[Math.floor(Math.random()*TRK.length)]) }
     if(t>T){ el.style.opacity=0; lab.style.opacity=0; return requestAnimationFrame(frame) }
     el.style.opacity=1;
     const g=seg.find(x=>t<=x.t1)||seg[seg.length-1], k=(t-g.t0)/(g.t1-g.t0);
     const x=g.a[0]+(g.b[0]-g.a[0])*k, y=g.a[1]+(g.b[1]-g.a[1])*k;
     const dx=(g.b[0]-g.a[0])*1.5, dy=g.b[1]-g.a[1], dir=dx<0?-1:1;
-    let ang=Math.atan2(dy,Math.abs(dx))*180/Math.PI; ang=Math.max(-40,Math.min(40,ang));
-    const sc=0.3+Math.max(0,y-30)/60*0.8; let sx=1, extra=0, lt='';
+    let ang=dance?0:Math.atan2(dy,Math.abs(dx))*180/Math.PI; ang=Math.max(-40,Math.min(40,ang));
+    const sc=dance?1:0.3+Math.max(0,y-30)/60*0.8; let sx=1, extra=0, lt='';
     const si=spans.findIndex(sp=>t>=sp.t0&&t<=sp.t1);
     if(si>=0){ const sp=spans[si], u=(t-sp.t0)/(sp.t1-sp.t0), m=tr[si][1]; lt=tr[si][0];
       if(m==='flip') extra=-360*u; if(m==='spin') sx=Math.cos(u*2*Math.PI)>=0?1:-1; if(m==='table') extra=-38*Math.sin(Math.PI*u); if(m==='whip') extra=28*Math.sin(Math.PI*u)*Math.sin(3*Math.PI*u);
@@ -365,8 +379,12 @@ function startHero(){
   requestAnimationFrame(frame);
 }
 function hero(title){
-  if(!TH.homeImg) return `<h1>${esc(title)}</h1>${strip(.12)}`;
-  return `<div class="hero" style="background-image:url('${TH.homeImg}')"><h1>${esc(title)}</h1>${P.theme==='bike'?riderSVG():''}</div>`;
+  const im=imgOf('home'); if(!im) return `<h1>${esc(title)}</h1>${strip(.12)}`;
+  return `<div class="hero" style="background-image:url('${im}')"><h1>${esc(title)}</h1>${riderSVG()}</div>`;
+}
+function banner(title,key,extra){
+  const im=imgOf(key); if(!im) return `<h1>${esc(title)}</h1>`;
+  return `<div class="hero banner" style="background-image:url('${im}')"><h1>${esc(title)}</h1>${extra||''}</div>`;
 }
 /* ---------- týdenní etapy ---------- */
 const fmtD = d => `${+d.slice(8)}. ${+d.slice(5,7)}.`;
@@ -399,7 +417,7 @@ function creditAll(){
   if(changed){ save(); push(); chips(); msg+=`<div class="fb ok">${notes.map(esc).join('<br>')}</div>` }
 }
 function topicCards(e,arch){
-  return `<div class="list">${eTopics(e).map(t=>{ const d=tDone(e,t), n=t.challenges.length; return `<button class="item" data-act="topic" data-e="${e.id}" data-t="${t.id}" data-arch="${arch?1:0}"><span class="dot lv-l">${esc(t.subj[0])}</span><span><span class="t">${esc(t.name)}</span><br><span class="s">${esc(t.subj)} · ${d}/${n} výzev</span></span>${d===n?'<span class="medal m1">Splněno</span>':''}</button>` }).join('')}</div>`;
+  return `<div class="list">${eTopics(e).map(t=>{ const d=tDone(e,t), n=t.challenges.length; const im=imgOf(SUBJ[t.subj]||''); return `<button class="item ${im?'tc':''}" ${im?`style="--img:url('${im}')"`:''} data-act="topic" data-e="${e.id}" data-t="${t.id}" data-arch="${arch?1:0}"><span class="dot lv-l">${esc(t.subj[0])}</span><span><span class="t">${esc(t.name)}</span><br><span class="s">${esc(t.subj)} · ${d}/${n} výzev</span></span>${d===n?'<span class="medal m1">Splněno</span>':''}</button>` }).join('')}</div>`;
 }
 function dailyPick(e){ for(const t of eTopics(e)) for(const c of t.challenges) if(!chOk(e,t,c)) return [t,c]; return null }
 function reviewItems(){
@@ -440,7 +458,7 @@ function etapaView(id,arch){
 function topicView(eid,tid,arch){
   const e=myIdx().find(x=>x.id===eid), t=e&&eTopics(e).find(x=>x.id===tid); if(!t) return home();
   const lv=['g','b','r','k'];
-  show('topic', `<h1>${esc(t.name)}</h1><p class="mut">${esc(t.subj)} · ${esc(e.title)}${arch?' · archiv':''}</p>
+  show('topic', `${banner(t.name,SUBJ[t.subj]||'')}<p class="mut">${esc(t.subj)} · ${esc(e.title)}${arch?' · archiv':''}</p>
 <div class="panel tip"><b>Tahák</b><p>${esc(t.tip||'')}</p></div>
 <h2>Výzvy</h2><div class="list">${t.challenges.map((c,i)=>`<button class="item" data-act="ch" data-e="${e.id}" data-t="${t.id}" data-c="${c.id}" data-arch="${arch?1:0}"><span class="dot lv-${lv[i%4]}"></span><span><span class="t">${esc(c.name)}</span><br><span class="s">${esc(c.sub||'')} · ${c.items.length} otázek</span></span>${medal(((S.stats.ex||{})[chKey(e,t,c)]||{best:0}).best)}</button>`).join('')}</div>
 <div class="row"><button class="btn sec" data-act="${arch?'etapa':'home'}" data-e="${e.id}" data-arch="1">Zpět</button></div>`);
@@ -874,7 +892,7 @@ document.addEventListener('click', e=>{
   if(b.dataset.a) return answer(b.dataset.a,b);
   if(b.dataset.card) return flipCard(+b.dataset.card);
   const a=b.dataset.act;
-  if(a==='home'){ R=null; MODE==='coach'&&started?coach():MODE==='kid'&&FAM?home():route() }
+  if(a==='home'){ R=null; MODE==='coach'&&started?coach():MODE==='kid'&&(FAM||DEMO)?home():route() }
   else if(a==='trail'){ R=null; if(b.dataset.t) T=b.dataset.t; trail() }
   else if(a==='learn') learn();
   else if(a==='training'){ R=null; training() }

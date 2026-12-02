@@ -124,6 +124,14 @@ label.chk{display:flex;align-items:center;gap:10px;font-weight:600;min-height:40
 @keyframes dust{from{opacity:1}to{opacity:0;width:90px;height:30px}}
 @keyframes spin{to{transform:rotate(360deg)}}
 .demobar{position:sticky;top:0;z-index:20;background:#ffd23f;color:#1b1400;font-weight:700;font-size:14px;padding:8px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.hero.banner{aspect-ratio:auto;height:clamp(150px,38vw,230px)}
+.hrider.dancer{width:9%;max-width:60px}
+.gsprite{position:absolute;left:50%;bottom:6%;width:30%;max-width:170px;transform:translateX(-50%)}
+.gsprite.dancer{width:16%;max-width:90px}
+.gsprite .spin{animation:spin 1.2s linear infinite;transform-box:view-box;transform-origin:0 0}
+.item.tc{background:linear-gradient(90deg,rgba(10,20,12,.82) 0,rgba(10,20,12,.55) 55%,rgba(10,20,12,.1)),var(--img) center/cover;min-height:96px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.item.tc .s{color:#e8efe6}
+body.th-dance .item.tc{background:linear-gradient(90deg,rgba(31,15,51,.85) 0,rgba(31,15,51,.55) 55%,rgba(31,15,51,.1)),var(--img) center/cover}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
