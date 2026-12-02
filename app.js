@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02k';
+const VER = '2026-12-02l';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -319,16 +319,59 @@ async function share(m,puid){
 
 
 
+
+/* barvy: zesvětlení/ztmavení hex (f>0 světlejší, f<0 tmavší) */
+function shade(hex,f){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const t=f<0?0:255, a=Math.abs(f); r=Math.round(r+(t-r)*a); g=Math.round(g+(t-g)*a); b=Math.round(b+(t-b)*a); return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1) }
+/* propracovaná tanečnice (malovaný herní styl); chodidla na y=176 z 200 = 88 % */
+function dancerSVG(cls,fr,he){
+  const u='d'+Math.random().toString(36).slice(2,7), ol='#5a2340', L=(d,w=7,c=`url(#${u}tg)`)=>`<path d="${d}" stroke="${ol}" stroke-width="${w+2}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg class="${cls} dancer" viewBox="0 0 120 200" aria-hidden="true"><defs>
+<linearGradient id="${u}sk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe4d0"/><stop offset="1" stop-color="#e9a682"/></linearGradient>
+<linearGradient id="${u}dr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(fr,.4)}"/><stop offset=".5" stop-color="${fr}"/><stop offset="1" stop-color="${shade(fr,-.35)}"/></linearGradient>
+<radialGradient id="${u}tu" cx=".45" cy=".3" r=".75"><stop offset="0" stop-color="${shade(fr,.7)}"/><stop offset=".55" stop-color="${shade(fr,.3)}"/><stop offset="1" stop-color="${shade(fr,-.1)}"/></radialGradient>
+<linearGradient id="${u}hr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a6a3e"/><stop offset="1" stop-color="#3a2112"/></linearGradient>
+<linearGradient id="${u}tg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffdbe2"/><stop offset="1" stop-color="#eea3b4"/></linearGradient>
+<linearGradient id="${u}sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd0dc"/><stop offset="1" stop-color="#e98ea8"/></linearGradient>
+</defs><g class="hop">
+<ellipse class="shd" cx="60" cy="178" rx="22" ry="4.5" fill="rgba(0,0,0,.3)"/>
+${L('M56 108C57 132 58 150 59 168')}
+<path d="M56.5 160l5 5M61.5 160l-5 5" stroke="#f08aa8" stroke-width="1.5" stroke-linecap="round"/>
+<path d="M55.5 166c0-4 7-4 7 0l-.7 8.5c-.4 3-5.2 3-5.6 0z" fill="url(#${u}sh)" stroke="${ol}" stroke-width="1"/>
+<path d="M57.5 168v5" stroke="#fff" stroke-width="1" opacity=".6"/>
+${L('M64 108C72 113 80 119 83 127C77 132 67 137 60 140')}
+<path d="M62 136c-4 1-7 3-8 6 3 1 7 0 9-2z" fill="url(#${u}sh)" stroke="${ol}" stroke-width="1"/>
+<path d="M48 82C36 70 35 44 52 28" stroke="${ol}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="M48 82C36 70 35 44 52 28" stroke="url(#${u}sk)" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<path d="M72 82C84 70 85 44 68 28" stroke="${ol}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="M72 82C84 70 85 44 68 28" stroke="url(#${u}sk)" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<ellipse cx="55" cy="25.5" rx="4" ry="3" fill="url(#${u}sk)" stroke="${ol}" stroke-width=".9" transform="rotate(-30 55 25.5)"/><ellipse cx="65" cy="25.5" rx="4" ry="3" fill="url(#${u}sk)" stroke="${ol}" stroke-width=".9" transform="rotate(30 65 25.5)"/>
+<path d="M16 108c7-9 21-14 44-14s37 5 44 14c-4 5-9 3-12 7-4-3-8 2-12 0-4-3-8 1-12 0-3-1-5-3-8-3s-5 2-8 3c-4 1-8-3-12 0-4 2-8-3-12 0-3-4-8-2-12-7z" fill="${shade(fr,.15)}" stroke="${ol}" stroke-width="1"/>
+<path d="M22 104c6-6 19-10 38-10s32 4 38 10c-5 4-9 2-12 5-4-2-8 1-12 0-4-2-7 1-11 0s-7-2-11 0c-4 1-8-2-12 0-3-3-8-1-12-5z" fill="url(#${u}tu)" stroke="${ol}" stroke-width="1"/>
+${[[30,103],[38,99],[46,104],[54,100],[66,100],[74,104],[82,99],[90,103]].map(([x,y])=>`<path d="M60 96L${x} ${y+4}" stroke="${shade(fr,.6)}" stroke-width=".7" opacity=".7"/>`).join('')}
+${[[32,104],[44,100],[58,105],[71,100],[86,104],[38,109],[79,110],[60,111]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1:1.5}" fill="#fff" opacity=".95"/>`).join('')}
+<path d="M50 97c-1-8 0-15 2-20 5-3 11-3 16 0 2 5 3 12 2 20-6 3-14 3-20 0z" fill="url(#${u}dr)" stroke="${ol}" stroke-width="1"/>
+<path d="M50 96c6 3 14 3 20 0" stroke="#ffd36b" stroke-width="2.2" fill="none"/>
+<path d="M53 79c3 4 11 4 14 0" stroke="#ffd36b" stroke-width="1.5" fill="none"/>
+<path d="M56 84l4 7 4-7" stroke="${shade(fr,.55)}" stroke-width="1.1" fill="none"/>
+<path d="M53 80c-1 5-1 10 0 14" stroke="#fff" stroke-width="1.2" opacity=".35" fill="none"/>
+<rect x="56.5" y="61" width="7" height="13" rx="3" fill="url(#${u}sk)" stroke="${ol}" stroke-width=".8"/>
+<circle cx="60" cy="50" r="12.5" fill="url(#${u}sk)" stroke="${ol}" stroke-width="1"/>
+<path d="M47.4 50c-1.5-15 9.6-20.5 16.6-18.5 8 2 10.5 9 10.3 15.5-2.5-6.5-8.6-10-15-9-6 1-10 5.5-11.9 12z" fill="url(#${u}hr)" stroke="${ol}" stroke-width="1"/>
+<path d="M48 48c-1.5 4-1 8 1 11M72.5 47c1.5 4 1 8-1 11" stroke="#5a3519" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M53 38c3-3 8-4 12-2" stroke="#c49266" stroke-width="1.4" fill="none" opacity=".9"/>
+<circle cx="60" cy="31" r="7.5" fill="url(#${u}hr)" stroke="${ol}" stroke-width="1"/>
+<path d="M56 28c2-2 5-2 7 0" stroke="#d2a374" stroke-width="1.4" fill="none"/>
+<path d="M60 37l-8.5-5.5 1 9.5zM60 37l8.5-5.5-1 9.5z" fill="${he}" stroke="${ol}" stroke-width=".9"/>
+<circle cx="60" cy="37" r="2.3" fill="${shade(he,-.18)}" stroke="${ol}" stroke-width=".8"/>
+<path d="M53.6 51.5c1.2 1.3 3 1.3 4.2 0M62.4 51.5c1.2 1.3 3 1.3 4.2 0" stroke="#4a2a1c" stroke-width="1.25" fill="none" stroke-linecap="round"/>
+<path d="M53.4 50.6l-1-1M66.8 50.6l1-1" stroke="#4a2a1c" stroke-width=".9" stroke-linecap="round"/>
+<circle cx="53.5" cy="56" r="2.7" fill="#ff8fa8" opacity=".5"/><circle cx="66.7" cy="56" r="2.7" fill="#ff8fa8" opacity=".5"/>
+<path d="M57.8 58.6c1.3 1.4 3.1 1.4 4.4 0" stroke="#c4566e" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+<path d="M52 43c1.5-1.5 3.5-2.3 5-2.4" stroke="#fff" stroke-width="1" opacity=".4" fill="none"/>
+</g></svg>`;
+}
 /* úvodní obrázek s projíždějícím jezdcem (pokud má motiv vlastní ilustraci) */
 function riderSVG(cls){
   const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h);
-  if(P.theme==='dance') return `<svg class="${cls||'hrider'} dancer" viewBox="-4 -46 34 58" aria-hidden="true"><g class="hop">
-<ellipse class="shd" cx="13" cy="10.5" rx="11" ry="2" fill="rgba(0,0,0,.3)"/>
-<path d="M11-4L9 9M15-4L17 9" stroke="#f1c7a0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="8" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/><ellipse cx="18" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/>
-<path d="M2-2L13-19L24-2Z" fill="${fr}"/><path d="M10-18L16-18L15-27L11-27Z" fill="${fr}"/>
-<path d="M11-25L2-33M15-25L24-33" stroke="#f1c7a0" stroke-width="2.2" stroke-linecap="round"/>
-<circle cx="13" cy="-31.5" r="4.5" fill="#f1c7a0"/><path d="M8.5-32.5a4.5 4.5 0 0 1 9 0z" fill="#5b3a1e"/><circle cx="13" cy="-38" r="3" fill="#5b3a1e"/>
-<path d="M8.5-39.5L13-38L8.5-36ZM17.5-39.5L13-38L17.5-36Z" fill="${he}"/></g></svg>`;
+  if(P.theme==='dance') return dancerSVG(cls||'hrider',fr,he);
   return `<svg class="${cls||'hrider'}" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
 <ellipse class="shd" cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
 <circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
