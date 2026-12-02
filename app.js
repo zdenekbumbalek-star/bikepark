@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02l';
+const VER = '2026-12-02m';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -368,19 +368,63 @@ ${[[32,104],[44,100],[58,105],[71,100],[86,104],[38,109],[79,110],[60,111]].map(
 <path d="M52 43c1.5-1.5 3.5-2.3 5-2.4" stroke="#fff" stroke-width="1" opacity=".4" fill="none"/>
 </g></svg>`;
 }
+
+/* propracovaný jezdec na MTB (malovaný herní styl); kola dosedají na y=123, viewBox od -24 → 87,5 % výšky */
+function riderBikeSVG(cls,fr,he){
+  const u='r'+Math.random().toString(36).slice(2,7), ol='#1d1a17';
+  const wheel=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="22.5" fill="none" stroke="${ol}" stroke-width="7"/><circle cx="${cx}" cy="${cy}" r="22.5" fill="none" stroke="#2d2d2d" stroke-width="5"/>
+<circle cx="${cx}" cy="${cy}" r="24.3" fill="none" stroke="#3a3a3a" stroke-width="2.2" stroke-dasharray="2.5 3.5"/>
+<circle cx="${cx}" cy="${cy}" r="19" fill="none" stroke="url(#${u}rim)" stroke-width="2.2"/>
+<g class="spin" style="transform-origin:${cx}px ${cy}px">${[0,30,60,90,120,150].map(a=>{const t=a*Math.PI/180,dx=Math.cos(t)*18,dy=Math.sin(t)*18;return `<line x1="${cx-dx}" y1="${cy-dy}" x2="${cx+dx}" y2="${cy+dy}" stroke="#c9ced6" stroke-width=".8"/>`}).join('')}<circle cx="${cx}" cy="${cy}" r="7" fill="none" stroke="#9aa3ad" stroke-width="1.5"/></g>
+<circle cx="${cx}" cy="${cy}" r="3" fill="#555" stroke="${ol}" stroke-width="1"/>`;
+  const lim=(d,w,c)=>`<path d="${d}" stroke="${ol}" stroke-width="${w+2.5}" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const jer='#27405e', pant='#2b2b30';
+  return `<svg class="${cls}" viewBox="0 -24 200 168" aria-hidden="true"><defs>
+<linearGradient id="${u}fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(fr,.35)}"/><stop offset=".5" stop-color="${fr}"/><stop offset="1" stop-color="${shade(fr,-.35)}"/></linearGradient>
+<linearGradient id="${u}rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8ecf0"/><stop offset="1" stop-color="#6d7680"/></linearGradient>
+<linearGradient id="${u}hm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(he,.35)}"/><stop offset=".6" stop-color="${he}"/><stop offset="1" stop-color="${shade(he,-.3)}"/></linearGradient>
+<linearGradient id="${u}gl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a2e"/><stop offset=".5" stop-color="#ffd36b"/><stop offset="1" stop-color="#e2582b"/></linearGradient>
+<linearGradient id="${u}st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c78f1a"/></linearGradient>
+<linearGradient id="${u}jr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(jer,.25)}"/><stop offset="1" stop-color="${shade(jer,-.25)}"/></linearGradient>
+</defs><g class="hop">
+<ellipse class="shd" cx="100" cy="125" rx="60" ry="4.5" fill="rgba(0,0,0,.28)"/>
+${lim('M84 32L92 64L86 99',6.5,shade(pant,-.3))}
+<path d="M80 101h11" fill="none" stroke="${ol}" stroke-width="4.5" stroke-linecap="round"/>
+${wheel(55,100)}${wheel(145,100)}
+<circle cx="145" cy="100" r="9.5" fill="none" stroke="#b9c0c8" stroke-width="1.5"/>
+<path d="M98 98L55 100M84 63L55 100" fill="none" stroke="${ol}" stroke-width="5.5" stroke-linecap="round"/><path d="M98 98L55 100M84 63L55 100" fill="none" stroke="url(#${u}fr)" stroke-width="3.3" stroke-linecap="round"/>
+<path d="M134 68L98 98L83 56M128 52L84 62" fill="none" stroke="${ol}" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M134 68L98 98L83 56M128 52L84 62" fill="none" stroke="url(#${u}fr)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M115 72L92 76" fill="none" stroke="${ol}" stroke-width="4.4" stroke-linecap="round"/><path d="M115 72L92 76" fill="none" stroke="#d9a228" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 1.5"/>
+<path d="M126 48L134 70" fill="none" stroke="${ol}" stroke-width="8" stroke-linecap="round"/><path d="M126 48L134 70" fill="none" stroke="#2f2f33" stroke-width="6" stroke-linecap="round"/>
+<path d="M133 66L145 100" fill="none" stroke="${ol}" stroke-width="6" stroke-linecap="round"/><path d="M133.5 67L140 86" fill="none" stroke="url(#${u}st)" stroke-width="3.6" stroke-linecap="round"/><path d="M140 86L145 100" fill="none" stroke="#2f2f33" stroke-width="4" stroke-linecap="round"/>
+<path d="M125 48L125 40M117 37h15" fill="none" stroke="${ol}" stroke-width="3.2" stroke-linecap="round"/><path d="M117 37h15" fill="none" stroke="#3a3a40" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M76 53l13 1" fill="none" stroke="${ol}" stroke-width="4.5" stroke-linecap="round"/>
+<circle cx="98" cy="98" r="7.5" fill="#8d959e" stroke="${ol}" stroke-width="1.4"/><circle cx="98" cy="98" r="4.8" fill="none" stroke="#d3d8de" stroke-width="1" stroke-dasharray="2 1.5"/>
+<path d="M98 98L110 95" fill="none" stroke="${ol}" stroke-width="3" stroke-linecap="round"/><path d="M105 96h10" fill="none" stroke="${ol}" stroke-width="3.6" stroke-linecap="round"/>
+${lim('M84 32L107 52L110 92',8,pant)}
+<path d="M101 45l8 9" fill="none" stroke="#18181b" stroke-width="7.5" stroke-linecap="round"/><path d="M102 46.5l5 5.5" fill="none" stroke="#55555e" stroke-width="2" stroke-linecap="round"/>
+<path d="M104 91c4-2 11-2 14 0 1 3-1 5-4 5h-9c-2 0-3-3-1-5z" fill="#1f1f24" stroke="${ol}" stroke-width="1"/><path d="M106 91h9" fill="none" stroke="${fr}" stroke-width="1.3"/>
+<path d="M76 34C82 20 92 6 104 0L117 11C106 18 97 29 92 40Z" fill="url(#${u}jr)" stroke="${ol}" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M82 29C89 17 97 8 108 3" fill="none" stroke="${fr}" stroke-width="3.4" fill="none"/>
+<path d="M88 35C94 25 101 17 111 10" fill="none" stroke="#fff" stroke-width="1" fill="none" opacity=".25"/>
+<path d="M75 31c3-5 12-5 16 0l-1 9c-4 3-10 3-14 0z" fill="${pant}" stroke="${ol}" stroke-width="1.2"/>
+${lim('M110 6L116 24L123 36',6.2,jer)}
+<path d="M118 32c3-2 7-1 8 1l-1 5c-2 1-6 1-7-1z" fill="#1f1f24" stroke="${ol}" stroke-width="1"/>
+<path d="M104 -10c0-10 9-16 18-14 8 2 12 9 11 16l-3 9c-3 4-10 5-15 3-7-2-10-7-11-14z" fill="url(#${u}hm)" stroke="${ol}" stroke-width="1.5"/>
+<path d="M119 -3c3-1 9 0 13 2-1 5-5 9-11 9-3-1-4-6-2-11z" fill="${shade(he,-.4)}" stroke="${ol}" stroke-width="1.2"/>
+<path d="M122 1l8 1M122 4l7 .5" fill="none" stroke="#111" stroke-width=".9" opacity=".7"/>
+<path d="M108 -19c5-4 15-5 21-1l7 4c-5 1-11 1-16 0z" fill="${shade(he,.15)}" stroke="${ol}" stroke-width="1.2"/>
+<path d="M112 -11c4-2 13-2 19 1l-1 6c-5-2-12-2-17-1z" fill="url(#${u}gl)" stroke="${ol}" stroke-width="1.2"/>
+<path d="M115 -9.5c3-1 8-1 11 0" fill="none" stroke="#fff" stroke-width="1.1" opacity=".75"/>
+<path d="M104 -10c2 0 5 .4 8 .5" fill="none" stroke="#222" stroke-width="2.4"/>
+<path d="M107 -21c3-2 8-3 12-2" fill="none" stroke="#fff" stroke-width="1.4" opacity=".5" fill="none"/>
+</g></svg>`;
+}
 /* úvodní obrázek s projíždějícím jezdcem (pokud má motiv vlastní ilustraci) */
 function riderSVG(cls){
   const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h);
   if(P.theme==='dance') return dancerSVG(cls||'hrider',fr,he);
-  return `<svg class="${cls||'hrider'}" viewBox="-14 -46 56 60" aria-hidden="true"><g class="hop">
-<ellipse class="shd" cx="13" cy="10" rx="17" ry="2.5" fill="rgba(0,0,0,.25)"/>
-<circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
-<g class="spin"><path d="M0-8V8M-8 0H8" stroke="#666" stroke-width="1"/></g><g class="spin" style="transform-origin:26px 0"><path d="M26-8V8M18 0H34" stroke="#666" stroke-width="1"/></g>
-<path d="M0 0L9-13L23-13L26 0M9-13L12 0L0 0M23-13L22-18L18-19" stroke="${fr}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M9-15L15-8L12 0" stroke="#2b2b2b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-<path d="M8-14L10-27L19-19" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="12" cy="-32" r="5" fill="#f1c7a0"/><path d="M6.5-33a5.5 5.5 0 0 1 11 0z" fill="${he}"/><path d="M17-34l4 1" stroke="${he}" stroke-width="2" stroke-linecap="round"/>
-</g></svg>`;
+  return riderBikeSVG(cls||'hrider',fr,he);
 }
 /* trasa jezdce po skocích v ilustraci bike-home (souřadnice v % obrázku; a = ve vzduchu, l = dopad) */
 const ROUTE=[[16,31],[19,35],[22,39],[27,44],[29,47],[24,50],[18,51.5],[21,54],[26,57],[30,54.5],[34,51,'a'],[38,48.5,'a'],[43,49,'a'],[48,52.5,'a'],[53,58,'l'],[57,61.5],[61,65.5],[62.5,69],[64.5,66],[66.5,63.5],[69,58,'a'],[72,55,'a'],[75.5,56,'a'],[78.5,60,'a'],[81,66,'l'],[88,73],[96,81],[108,90]];
