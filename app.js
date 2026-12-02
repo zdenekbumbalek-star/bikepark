@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02b';
+const VER = '2026-12-02c';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -64,6 +64,7 @@ if(new URLSearchParams(location.search).get('app')==='1' && !LS.get('mode')) LS.
 let S = fresh(), CFG = {thr:80,per:5,cap:30};
 let MODE = LS.get('mode'), FAM = null, started = false, VIEW = '', R = null, T = 'B', msg = '';
 let KID = LS.get('kid') || 'state', P = Object.assign({},DEF_KID), TH = THEMES.bike;
+let ECONF = {}, CHAL = [], PENDCH = [], ETL = {};
 let PEND = [], K = null, REQ = [], MEMS = [], PAIR = null, CONF = {}, KIDS = [DEF_KID], CK = LS.get('ck') || 'state', unK = null, checking = false, hiddenAt = 0;
 
 function setProfile(p){
@@ -165,18 +166,33 @@ const progHTML = i => `<div class="prog"><span>${i}/${total()}</span><div class=
 function drawQ(){
   const it=R.items[R.i]; let h=progHTML(R.i);
   if(it.kind==='gap') h+=`<div class="q ${it.sent?'sent':''}" id="qq">${esc(it.pre)}<span class="gap">_</span>${esc(it.post)}</div><div class="choices"><button class="btn big" data-a="i">i / í</button><button class="btn big" data-a="y">y / ý</button></div>`;
+  else if(it.kind==='koren') h+=`<div class="q" id="qq">${esc(it.pre)}<span class="gap">_</span>${esc(it.post)}</div><p class="mut small">1. Z jakého slova to pochází?</p><div class="choices three" id="k1">${R.roots.map(r=>`<button class="btn" data-a="r:${esc(r)}">${esc(r)}</button>`).join('')}</div><div id="k2"></div>`;
+  else if(it.kind==='quiz') h+=`${it.svg?`<div class="qimg">${it.svg}</div>`:''}<div class="q sent">${esc(it.q)}</div><div class="choices three">${it.opts.map((o,i)=>`<button class="btn" data-a="o:${i}">${esc(o)}</button>`).join('')}</div>`;
   else h+=`<div class="q">${esc(it.w)}</div><div class="choices three"><button class="btn" data-a="v">Vyjmenované slovo</button><button class="btn" data-a="p">Příbuzné slovo</button><button class="btn" data-a="j">Jiné slovo (píše se i)</button></div>`;
   $('#qa').innerHTML = h + '<div id="fb"></div>';
 }
 function answer(a,btn){
-  if(!R||R.lock) return; R.lock=true; const it=R.items[R.i]; let ok,right,txt;
-  if(it.kind==='gap'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right; $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why }
+  if(!R||R.lock) return; const it=R.items[R.i];
+  if(it.kind==='koren'&&a.startsWith('r:')){
+    R.rootOk = a==='r:'+it.root;
+    document.querySelectorAll('#k1 [data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a==='r:'+it.root) b.classList.add('right') });
+    if(!R.rootOk) btn.classList.add('wrong');
+    $('#k2').innerHTML=`<p class="mut small">${R.rootOk?'Správně!':`Kořen je „${esc(it.root)}“.`} 2. Doplň písmeno:</p><div class="choices"><button class="btn big" data-a="i">i / í</button><button class="btn big" data-a="y">y / ý</button></div>`;
+    return;
+  }
+  R.lock=true; let ok,right,txt;
+  if(it.kind==='quiz'){ right='o:'+it.right; ok=a===right; txt=it.why }
+  else if(it.kind==='koren'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right&&R.rootOk; $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why; document.querySelectorAll('#k2 [data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a===right) b.classList.add('right') }); if(a!==right) btn.classList.add('wrong'); R.rootOk=false;
+    hit(ok, it.key, (R.i+1)/total());
+    $('#fb').innerHTML = ok ? `<div class="fb ok">${TH.ok} ${esc(txt)}</div>` : `<div class="fb no">${TH.no} ${esc(txt)}<br><button class="btn sec" data-act="next">${TH.next}</button></div>`;
+    if(ok) setTimeout(next,1300); return; }
+  else if(it.kind==='gap'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right; $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why }
   else { right=it.t; ok=a===right; txt=reason(it) }
   document.querySelectorAll('[data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a===right) b.classList.add('right') });
   if(!ok) btn.classList.add('wrong');
-  hit(ok, it.kind==='gap'?it.key:it.w, (R.i+1)/total());
+  hit(ok, it.kind==='gap'?it.key:it.kind==='quiz'?null:it.w, (R.i+1)/total());
   $('#fb').innerHTML = ok ? `<div class="fb ok">${TH.ok} ${esc(txt)}</div>` : `<div class="fb no">${TH.no} ${esc(txt)}<br><button class="btn sec" data-act="next">${TH.next}</button></div>`;
-  if(ok) setTimeout(next, R.ex==='pump'?700:1300);
+  if(ok) setTimeout(next, R.ex==='pump'?700:it.kind==='quiz'?1600:1300);
 }
 function next(){ if(!R||VIEW!=='game') return; R.i++; R.lock=false; if(R.i>=R.items.length) finish(); else drawQ() }
 function drawServis(){
@@ -190,43 +206,40 @@ function flipCard(i){
   else { R.miss++; hit(false,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.open=[]; R.lock=false; drawServis() },1100) }
 }
 function finish(){
-  dayCheck(); const t=today(), ex=R.ex, key=T+':'+ex, sec=Math.round((Date.now()-R.start)/1000);
+  dayCheck(); const t=today(), ex=R.ex, key=R.key||T+':'+ex, sec=Math.round((Date.now()-R.start)/1000);
   const pct = ex==='servis' ? Math.max(0,100-Math.max(0,R.miss-4)*8) : Math.round(R.ok/R.items.length*100);
   const st=S.stats.ex[key]||{plays:0,best:0}; st.plays++; st.best=Math.max(st.best,pct); st.last=t; S.stats.ex[key]=st;
   S.days[t].sec+=sec; S.days[t].rounds++;
   if(S.streak.last!==t){ S.streak.n = S.streak.last===yday() ? S.streak.n+1 : 1; S.streak.last=t }
   let earned=0, capped=false;
-  if(pct>=CFG.thr){ const base=S.earned.done[key]?Math.ceil(CFG.per/2):CFG.per; earned=Math.max(0,Math.min(base,CFG.cap-S.earned.min)); capped=earned<base; S.earned.min+=earned; S.earned.done[key]=1; S.bank+=earned; S.pts+=20 }
+  if(R.noMin){}
+  else if(pct>=CFG.thr&&R.low){ const a=S.earned.arch||0; earned=Math.max(0,Math.min(1,5-a,CFG.cap-S.earned.min)); S.earned.arch=a+earned; S.earned.min+=earned; S.bank+=earned; S.pts+=20 }
+  else if(pct>=CFG.thr){ const base=S.earned.done[key]?Math.ceil(CFG.per/2):CFG.per; earned=Math.max(0,Math.min(base,CFG.cap-S.earned.min)); capped=earned<base; S.earned.min+=earned; S.earned.done[key]=1; S.bank+=earned; S.pts+=20 }
+  if(R.onDone) R.onDone(pct);
   LS.set('state', JSON.stringify(S)); push(); chips();
   const wr=[...new Set(R.wrong)];
   show('result', `<h1>${pct>=CFG.thr?TH.win:TH.lose}</h1>${strip(1)}
-<div class="panel"><div class="big-res">${pct} %</div><p>${exn(ex)} · ${Math.floor(sec/60)} min ${sec%60} s ${medal(pct)}</p>
+<div class="panel"><div class="big-res">${pct} %</div><p>${esc(R.title||exn(ex))} · ${Math.floor(sec/60)} min ${sec%60} s ${medal(pct)}</p>
 <p>${earned?`${gv('Vydělal','Vydělala')} sis <b class="fill">${earned} min</b> ${TH.unit}.`:pct>=CFG.thr?'':`Na minuty potřebuješ aspoň ${CFG.thr} %.`}${capped?' Dnešní strop minut je vyčerpaný.':''}</p>
 ${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', ')}</p>`:''}</div>
-<div class="row"><button class="btn" data-act="play" data-ex="${ex}">${TH.again}</button>${T==='ALL'?`<button class="btn sec" data-act="home">${TH.map}</button>`:`<button class="btn sec" data-act="trail">${TH.back}</button>`}</div>`);
+<div class="row">${R.again||`<button class="btn" data-act="play" data-ex="${ex}">${TH.again}</button>`}${R.backBtn||(T==='ALL'?`<button class="btn sec" data-act="training">${TH.map}</button>`:`<button class="btn sec" data-act="trail">${TH.back}</button>`)}</div>`);
   R=null; if(pct>=CFG.thr) setTimeout(()=>{ anim('flip'); trick(TH.fin) },300);
 }
 
 /* ---------- obrazovky dítěte ---------- */
-function home(){
-  dayCheck(); const pend=PEND.reduce((a,r)=>a+(r.m||0),0);
+function training(){
   const bigU=best('Z','zavod')>=CFG.thr, L=KLEVEL(P);
-  show('home', `<h1>${TH.h1}</h1><p class="mut">${TH.tag}</p>${strip(.12)}
-<div class="panel reward"><div><div class="n">${S.bank} min</div><div class="mut small">vydělaných minut ${TH.unit} · dnes ${S.earned.min}/${CFG.cap}</div></div><button class="btn" data-act="claim" ${S.bank>=5?'':'disabled'}>Vybrat ${Math.floor(S.bank/5)*5||''} min</button></div>
-${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první pětky ti chybí ${5-S.bank} min.`:`${S.bank%5} min ti zůstane na příště.`}</p>`:''}
-${msg}${pend?`<p class="note">Čeká na tátu: ${pend} min.</p>`:''}
-<h2>${TH.places_h}</h2><div class="list">${LETTERS.map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t}"`:'disabled'}><span class="dot lv-l">${t}</span><span><span class="t">${esc(tname(t))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t:OB[t]?TH.locked:'Zamčeno – brzy'}</span></span>${u?medal(best(t,'zavod')):''}</button>` }).join('')}
+  show('training', `<h1>Trénink</h1><p class="mut">Stálé ${TH.places_h.toLowerCase()} se vším učivem vyjmenovaných slov.</p>${strip(.3)}
+<div class="list">${LETTERS.map((t,i)=>{ const u=unlocked(i); return `<button class="item" ${u?`data-act="trail" data-t="${t}"`:'disabled'}><span class="dot lv-l">${t}</span><span><span class="t">${esc(tname(t))}</span><br><span class="s">${u?'Vyjmenovaná slova po '+t:OB[t]?TH.locked:'Zamčeno – brzy'}</span></span>${u?medal(best(t,'zavod')):''}</button>` }).join('')}
 <button class="item" ${bigU?'data-act="bigrace"':'disabled'}><span class="dot lv-k"></span><span><span class="t">${TH.big}</span><br><span class="s">${bigU?`${L.big[0]+L.big[1]} otázek ze všech vyjmenovaných slov`:`Odemkne se po: ${esc(tname('Z'))}`}</span></span>${bigU?medal(best('ALL','zavod')):''}</button></div>
-<div class="row"><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`);
-  setTimeout(checkRewards,400);
-  msg='';
+<div class="row"><button class="btn sec" data-act="home">Domů</button></div>`);
 }
 function trail(){
   const allMed=['servis','pump','rozcesti','trail'].every(e=>best(T,e)>=CFG.thr);
   show('trail', `<h1>${esc(tname(T))}</h1><p class="mut">Vyjmenovaná slova po ${T}. ${TH.lvl}</p>
 <div class="list"><button class="item" data-act="learn"><span class="dot lv-l">${T}</span><span><span class="t">${TH.learn}</span><br><span class="s">Slova, jejich význam a rodina slov</span></span></button>
 ${Object.keys(LV_EX).map(k=>{ const lock=k==='zavod'&&!allMed; return `<button class="item" ${lock?'disabled':`data-act="play" data-ex="${k}"`}><span class="dot lv-${LV_EX[k]}"></span><span><span class="t">${exn(k)}</span><br><span class="s">${lock?TH.zlock:TH.ex[k][1]}</span></span>${medal(best(T,k))}</button>` }).join('')}</div>
-<div class="row"><button class="btn sec" data-act="home">${TH.map}</button></div>`);
+<div class="row"><button class="btn sec" data-act="training">Zpět na trénink</button></div>`);
 }
 function learn(){
   const O=content(T), V=O.slova.filter(w=>w.t==='v');
@@ -262,6 +275,198 @@ async function share(m){
   if(tel){ location.href=`sms:${tel}?body=${encodeURIComponent(text)}`; return }
   try{ if(navigator.share){ await navigator.share({text}); return } }catch(e){ return }
   location.href='sms:?body='+encodeURIComponent(text);
+}
+
+
+/* ---------- týdenní etapy ---------- */
+const fmtD = d => `${+d.slice(8)}. ${+d.slice(5,7)}.`;
+const ekey = e => e.id+'@'+e.grade;
+const pk = e => ETL[ekey(e)];
+function loadPack(e){
+  if(ETL[ekey(e)]) return Promise.resolve(ETL[ekey(e)]);
+  if(window.ETAPA&&window.ETAPA[ekey(e)]){ ETL[ekey(e)]=window.ETAPA[ekey(e)]; return Promise.resolve(ETL[ekey(e)]) }
+  return new Promise(res=>{ const sc=document.createElement('script'); sc.src=e.file+'?v='+VER; sc.onload=()=>{ ETL[ekey(e)]=(window.ETAPA||{})[ekey(e)]; res(ETL[ekey(e)]) }; sc.onerror=()=>res(null); document.head.appendChild(sc) });
+}
+const allIdx = () => (window.ETAPY_INDEX||[]).slice().sort((a,b)=>a.from<b.from?1:-1);
+async function loadAllEtapy(grade){ await Promise.all(allIdx().filter(e=>!grade||e.grade===grade).map(loadPack)) }
+const myIdx = () => allIdx().filter(e=>e.grade===(P.level||4)&&pk(e));
+const isPub = (e,c=ECONF) => !!(c.pub&&c.pub[e.id]);
+const eTopics = (e,c=ECONF) => (pk(e)?pk(e).topics:[]).filter(t=>!(c.off&&c.off[e.id]&&c.off[e.id][t.id]));
+const chKey = (e,t,c) => `E:${e.id}:${t.id}:${c.id}`;
+const chOk = (e,t,c,st=S,thr=CFG.thr) => (((st.stats||{}).ex||{})[chKey(e,t,c)]||{best:0}).best>=thr;
+const tDone = (e,t,st,thr) => t.challenges.filter(c=>chOk(e,t,c,st,thr)).length;
+function eProg(e,c=ECONF,st=S,thr=CFG.thr){ let d=0,n=0; for(const t of eTopics(e,c)){ d+=tDone(e,t,st,thr); n+=t.challenges.length } return {d,n,all:n>0&&d===n} }
+const curEtapa = () => myIdx().filter(e=>isPub(e)&&today()<=e.to).sort((a,b)=>a.from<b.from?-1:1)[0];
+const pastEtapy = () => myIdx().filter(e=>isPub(e)&&today()>e.to);
+function creditAll(){
+  S.et=S.et||{}; S.chPaid=S.chPaid||{}; let changed=false; const notes=[];
+  for(const e of myIdx().filter(x=>isPub(x))){
+    const m=S.et[e.id]=S.et[e.id]||{}, b=pk(e).bonus||{};
+    if(!m.b&&today()<=e.to&&eProg(e).all){ m.b=1; S.bank+=b.etapa||0; S.pts+=100; changed=true; notes.push(`Etapa splněna! Bonus ${b.etapa||0} min.`) }
+    if(!m.l&&ECONF.list&&ECONF.list[e.id]){ m.l=1; S.bank+=b.list||0; changed=true; notes.push(`Táta potvrdil pracovní list: +${b.list||0} min.`) }
+  }
+  for(const c of CHAL){ const ks=c.kids||[]; if(ks.includes(KID)&&!S.chPaid[c.id]&&ks.every(k=>c.st&&c.st[k]==='ok')){ S.chPaid[c.id]=1; S.bank+=(+c.min||0); S.pts+=(+c.pts||0); changed=true; notes.push(`Tátova challenge „${c.title}“ splněna: +${+c.min||0} min.`) } }
+  if(changed){ save(); push(); chips(); msg+=`<div class="fb ok">${notes.map(esc).join('<br>')}</div>` }
+}
+function topicCards(e,arch){
+  return `<div class="list">${eTopics(e).map(t=>{ const d=tDone(e,t), n=t.challenges.length; return `<button class="item" data-act="topic" data-e="${e.id}" data-t="${t.id}" data-arch="${arch?1:0}"><span class="dot lv-l">${esc(t.subj[0])}</span><span><span class="t">${esc(t.name)}</span><br><span class="s">${esc(t.subj)} · ${d}/${n} výzev</span></span>${d===n?'<span class="medal m1">Splněno</span>':''}</button>` }).join('')}</div>`;
+}
+function dailyPick(e){ for(const t of eTopics(e)) for(const c of t.challenges) if(!chOk(e,t,c)) return [t,c]; return null }
+function reviewItems(){
+  const keys=new Set(Object.entries(S.stats.words||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(x=>x[0]));
+  const C=content('ALL');
+  return [...C.slova.filter(w=>w.m&&w.m.split('_').length===2&&keys.has(w.w)).map(gw), ...C.vety.filter(v=>keys.has(v.why.split(' – ')[0])).map(gs)];
+}
+function home(){
+  dayCheck(); creditAll(); const pend=PEND.reduce((a,r)=>a+(r.m||0),0), e=curEtapa();
+  let et='';
+  if(e){ const pr=eProg(e), dp=dailyPick(e), b=pk(e).bonus||{}, ld=ECONF.list&&ECONF.list[e.id];
+    et=`<h2>${esc(e.title)}</h2><div class="prog"><span>${pr.d}/${pr.n} výzev</span><div class="bar"><i style="width:${pr.n?pr.d/pr.n*100:0}%"></i></div><span>do ${fmtD(e.to)}</span></div>
+${dp?`<div class="panel daily"><div><b>Výzva dne</b><div class="small mut">${esc(dp[0].subj)} · ${esc(dp[1].name)}</div></div><button class="btn" data-act="ch" data-e="${e.id}" data-t="${dp[0].id}" data-c="${dp[1].id}" data-arch="0">Jedeme!</button></div>`:`<div class="fb ok">Celá etapa splněna! Skvělá práce.</div>`}
+${topicCards(e,false)}
+<p class="note">Za celou etapu bonus ${b.etapa||0} min. Pracovní list: ${ld?'táta potvrdil ✓':`odevzdej na papíře, táta ho odškrtne (+${b.list||0} min)`}.</p>`;
+  } else et=`<h2>Etapa týdne</h2><div class="panel"><p>Tento týden zatím žádná etapa. Táta ji brzy připraví – mezitím můžeš trénovat.</p></div>`;
+  const rv=reviewItems().length;
+  show('home', `<h1>${esc(TH.hi(P.voc||P.name))}</h1>${strip(.12)}
+<div class="panel reward"><div><div class="n">${S.bank} min</div><div class="mut small">vydělaných minut ${TH.unit} · dnes ${S.earned.min}/${CFG.cap}</div></div><button class="btn" data-act="claim" ${S.bank>=5?'':'disabled'}>Vybrat ${Math.floor(S.bank/5)*5||''} min</button></div>
+${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první pětky ti chybí ${5-S.bank} min.`:`${S.bank%5} min ti zůstane na příště.`}</p>`:''}
+${msg}${pend?`<p class="note">Čeká na tátu: ${pend} min.</p>`:''}
+${et}
+${kidChallenges()}
+${rv>=4?`<h2>Opakovačka</h2><button class="item" data-act="review"><span class="dot lv-b"></span><span><span class="t">Slova, ve kterých chybuješ</span><br><span class="s">${Math.min(rv,10)} otázek · body a trocha minut</span></span></button>`:''}
+<div class="row"><button class="btn sec" data-act="training">Trénink</button><button class="btn sec" data-act="archive">Archiv</button><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`);
+  setTimeout(checkRewards,400);
+  if(msg&&!msgT) msgT=setTimeout(()=>{ msg=''; msgT=null },8000);
+}
+let msgT=null;
+function etapaView(id,arch){
+  const e=myIdx().find(x=>x.id===id); if(!e) return home();
+  const pr=eProg(e);
+  show('etapa', `<h1>${esc(e.title)}</h1><p class="mut">${arch?'Archiv':'Aktuální etapa'} · ${pr.d}/${pr.n} výzev splněno</p>${topicCards(e,arch)}
+<div class="row"><button class="btn sec" data-act="${arch?'archive':'home'}">Zpět</button></div>`);
+}
+function topicView(eid,tid,arch){
+  const e=myIdx().find(x=>x.id===eid), t=e&&eTopics(e).find(x=>x.id===tid); if(!t) return home();
+  const lv=['g','b','r','k'];
+  show('topic', `<h1>${esc(t.name)}</h1><p class="mut">${esc(t.subj)} · ${esc(e.title)}${arch?' · archiv':''}</p>
+<div class="panel tip"><b>Tahák</b><p>${esc(t.tip||'')}</p></div>
+<h2>Výzvy</h2><div class="list">${t.challenges.map((c,i)=>`<button class="item" data-act="ch" data-e="${e.id}" data-t="${t.id}" data-c="${c.id}" data-arch="${arch?1:0}"><span class="dot lv-${lv[i%4]}"></span><span><span class="t">${esc(c.name)}</span><br><span class="s">${esc(c.sub||'')} · ${c.items.length} otázek</span></span>${medal(((S.stats.ex||{})[chKey(e,t,c)]||{best:0}).best)}</button>`).join('')}</div>
+<div class="row"><button class="btn sec" data-act="${arch?'etapa':'home'}" data-e="${e.id}" data-arch="1">Zpět</button></div>`);
+}
+function quizItems(list){ return list.map(i=>{ const ord=shuf(i.opts.map((o,x)=>x)); return {kind:'quiz',q:i.q,svg:i.svg,opts:ord.map(x=>i.opts[x]),right:ord.indexOf(i.a||0),why:i.why||''} }) }
+function startCh(eid,tid,cid,arch){
+  const e=myIdx().find(x=>x.id===eid), t=e&&pk(e).topics.find(x=>x.id===tid), c=t&&t.challenges.find(x=>x.id===cid); if(!c) return home();
+  let items=[];
+  if(c.type==='gap') items=shuf(c.items).map(gs);
+  if(c.type==='koren') items=shuf(c.items).map(i=>{ const k=i.m.indexOf('_'); return {kind:'koren',pre:i.m.slice(0,k),post:i.m.slice(k+1),c:i.c,root:i.root,why:i.why,key:i.why.split(' – ')[0]} });
+  if(c.type==='quiz') items=c.story?quizItems(c.items):shuf(quizItems(c.items));
+  const da=`data-e="${eid}" data-t="${tid}" data-arch="${arch?1:0}"`;
+  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:chKey(e,t,c),title:c.name,low:arch,roots:c.roots||[],
+     again:`<button class="btn" data-act="ch" ${da} data-c="${cid}">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="topic" ${da}>Zpět na téma</button>`};
+  show('game', `<h1>${esc(c.name)}</h1><p class="mut">${esc(t.subj)} · ${esc(c.sub||'')}</p>${c.story?`<details class="panel story" open><summary><b>Příběh – přečti si ho</b></summary><p>${esc(c.story)}</p></details>`:''}${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="topic" ${da}>${TH.stop}</button></div>`);
+  drawQ();
+}
+function startReview(){
+  const items=shuf(reviewItems()).slice(0,10); if(items.length<4) return home();
+  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'REV:opak',title:'Opakovačka',low:true,
+     again:`<button class="btn" data-act="review">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="home">Domů</button>`};
+  show('game', `<h1>Opakovačka</h1><p class="mut">Slova, ve kterých jsi chyboval${gv('','a')}.</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="home">${TH.stop}</button></div>`);
+  drawQ();
+}
+function archive(){
+  const list=pastEtapy();
+  show('archive', `<h1>Archiv</h1><p class="mut">Minulé etapy. Můžeš si je kdykoli zopakovat – za opakování jsou body a trocha minut.</p>
+${list.length?`<div class="list">${list.map(e=>{ const pr=eProg(e); return `<button class="item" data-act="etapa" data-e="${e.id}" data-arch="1"><span class="dot lv-l">★</span><span><span class="t">${esc(e.title)}</span><br><span class="s">${pr.d}/${pr.n} výzev</span></span>${pr.all?'<span class="medal m1">Splněno</span>':''}</button>` }).join('')}</div>`:'<div class="panel"><p>Zatím tu nic není. Etapy se sem přesunou vždy v neděli večer.</p></div>'}
+<div class="row"><button class="btn sec" data-act="home">Domů</button></div>`);
+}
+
+/* ---------- Tátova challenge (dítě) ---------- */
+function kidChallenges(){
+  const mine=CHAL.filter(c=>(c.kids||[]).includes(KID)&&!(S.chPaid||{})[c.id]&&(!c.to||c.to>=today()));
+  if(!mine.length) return '';
+  return `<h2>Tátova challenge</h2><div class="list">${mine.map(c=>{
+    const st=(c.st||{})[KID], wait=PENDCH.includes(c.id), days=Object.keys(((S.ch||{})[c.id])||{}).length, tick=((S.ch||{})[c.id]||{})[today()];
+    let act='';
+    if(st==='ok') act=`<p class="small">Splněno ✓ – čeká se na sourozence.</p>`;
+    else if(wait) act=`<p class="small">Čeká na tátovo schválení.</p>`;
+    else if(c.type==='daily') act=`<p class="small">Splněno ${days}/${c.days||1} dní</p><div class="row" style="margin:0">${days>=(c.days||1)?`<button class="btn" data-act="chdone" data-id="${esc(c.id)}">Hotovo!</button>`:`<button class="btn" data-act="chday" data-id="${esc(c.id)}" ${tick?'disabled':''}>${tick?'Dnes splněno ✓':'Dnes splněno'}</button>`}</div>`;
+    else if(c.type==='quiz') act=`<div class="row" style="margin:0"><button class="btn" data-act="chquiz" data-id="${esc(c.id)}">Spustit kvíz</button></div>`;
+    else act=`<div class="row" style="margin:0"><button class="btn" data-act="chdone" data-id="${esc(c.id)}">Hotovo!</button></div>`;
+    return `<div class="panel chal"><b>${esc(c.title)}</b>${(c.kids||[]).length>1?' <span class="small mut">(společná)</span>':''}<p>${esc(c.desc||'')}</p><p class="small mut">Odměna: ${+c.min||0} min${+c.pts?` + ${+c.pts} bodů`:''}${c.to?` · do ${fmtD(c.to)}`:''}</p>${st==='no'?'<p class="small">Táta to zatím neuznal – zkus to znovu.</p>':''}${act}</div>`;
+  }).join('')}</div>`;
+}
+async function chDone(id,silent){
+  const c=CHAL.find(x=>x.id===id); if(!c) return;
+  try{ await addDoc(collection(db,'families',FAM,'req'),{type:'ch',ch:id,title:c.title,kid:KID,d:new Date().toISOString(),ok:false}); PENDCH=[...PENDCH,id]; if(!silent){ msg=`<div class="fb ok">Hotovo! Táta to teď zkontroluje a schválí.</div>`; home() } }
+  catch(e){ if(!silent){ msg=`<div class="fb no">Nepodařilo se odeslat. Zkontroluj internet.</div>`; home() } }
+}
+function chDay(id){ S.ch=S.ch||{}; S.ch[id]=Object.assign({},S.ch[id],{[today()]:1}); save(); home() }
+function chQuiz(id){
+  const c=CHAL.find(x=>x.id===id); if(!c||!(c.quiz||[]).length) return;
+  R={ex:'e',items:shuf(quizItems(c.quiz)),i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'CH:'+id,title:c.title,noMin:true,
+     onDone:pct=>{ if(pct>=CFG.thr&&!PENDCH.includes(id)) chDone(id,true) },
+     again:`<button class="btn" data-act="chquiz" data-id="${esc(id)}">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="home">Domů</button>`};
+  show('game', `<h1>${esc(c.title)}</h1><p class="mut">Tátův kvíz · na splnění potřebuješ ${CFG.thr} %</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="home">${TH.stop}</button></div>`);
+  drawQ();
+}
+
+/* ---------- trenérská zóna: etapy a challenge ---------- */
+function coachEtapy(p){
+  const ec=CONF[cfgId(CK,'etapy')]||{}, cfg=Object.assign({thr:80},CONF[cfgId(CK,'settings')]||{}), k=K?Object.assign(fresh(),K):fresh();
+  const list=allIdx().filter(e=>e.grade===p.level&&pk(e)).slice(0,6);
+  if(!list.length) return `<div class="panel"><p class="mut">Pro ${p.level}. třídu zatím není připravená žádná etapa. Pošlete Claudovi týdenní přehled z EduPage.</p></div>`;
+  return `<h2>Etapy</h2><div class="list">${list.map(e=>{
+    const pub=isPub(e,ec), past=today()>e.to, pr=eProg(e,ec,k,cfg.thr), ld=ec.list&&ec.list[e.id];
+    return `<div class="panel"><b>${esc(e.title)}</b> <span class="medal ${pub?(past?'m2':'m1'):'m3'}" style="margin-left:6px">${pub?(past?'Archiv':'Zveřejněno'):'Koncept'}</span>
+<p class="small mut">Splněno ${pr.d}/${pr.n} výzev${pr.all?' · celá etapa ✓':''}</p>
+<table><tbody>${pk(e).topics.map(t=>{ const off=ec.off&&ec.off[e.id]&&ec.off[e.id][t.id]; return `<tr><td>${esc(t.subj)}: ${esc(t.name)}<br><span class="small mut">${t.challenges.map(c=>esc(c.name)).join(', ')}</span></td><td class="n">${off?'–':tDone(e,t,k,cfg.thr)+'/'+t.challenges.length}</td><td class="n"><button class="mini" data-act="etop" data-e="${e.id}" data-t="${t.id}" data-v="${off?0:1}">${off?'Zapnout':'Vypnout'}</button></td></tr>` }).join('')}</tbody></table>
+<div class="row"><button class="btn ${pub?'sec':''}" data-act="epub" data-e="${e.id}" data-v="${pub?0:1}">${pub?'Skrýt':'Zveřejnit'}</button>${pub?`<button class="btn sec" data-act="elist" data-e="${e.id}" data-v="${ld?0:1}">${ld?'Pracovní list ✓ (zrušit)':'Pracovní list hotový'}</button>`:''}</div></div>`;
+  }).join('')}</div>`;
+}
+async function setEconf(eid,field,val,tid){
+  const id=cfgId(CK,'etapy'), c=JSON.parse(JSON.stringify(CONF[id]||{}));
+  if(field==='off'){ c.off=c.off||{}; c.off[eid]=Object.assign({},c.off[eid],{[tid]:val}) } else { c[field]=Object.assign({},c[field],{[eid]:val}) }
+  try{ await setDoc(doc(db,'families',FAM,'config',id),c); CONF[id]=c; coach(field==='pub'?(val?'Etapa zveřejněna.':'Etapa skryta.'):field==='list'?(val?'Pracovní list potvrzen.':'Potvrzení zrušeno.'):'Uloženo.') }
+  catch(e){ coach('Uložení se nepovedlo: '+e.code) }
+}
+function coachChallenges(){
+  const pend=REQ.filter(r=>r.type==='ch'), act=CHAL.filter(c=>!c.to||c.to>=dstr(new Date(Date.now()-7*864e5)));
+  const stTxt=(c,k)=>{ const s=(c.st||{})[k]; return s==='ok'?'splněno ✓':s==='no'?'neuznáno':REQ.some(r=>r.type==='ch'&&r.ch===c.id&&r.kid===k)?'čeká na vás':'—' };
+  return `<h2>Tátova challenge</h2>
+${pend.map(r=>`<div class="panel reward"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění:<br><span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
+${act.length?`<div class="list">${act.map(c=>`<div class="panel"><b>${esc(c.title)}</b> <span class="small mut">${{once:'jednorázová',daily:`${c.days||1}× denně`,quiz:'kvíz'}[c.type]||''} · ${+c.min||0} min${c.to?` · do ${fmtD(c.to)}`:''}</span><p class="small">${(c.kids||[]).map(k=>`${esc(ckName(k))}: ${stTxt(c,k)}`).join(' · ')}</p><button class="mini" data-act="chdel" data-id="${esc(c.id)}">Smazat</button></div>`).join('')}</div>`:'<p class="mut">Žádná aktivní challenge.</p>'}
+<div class="row"><button class="btn sec" data-act="chnew">+ Nová challenge</button></div>`;
+}
+function chNewView(){
+  const sun=new Date(); sun.setDate(sun.getDate()+((7-sun.getDay())%7));
+  show('chnew', `<h1>Nová Tátova challenge</h1><form id="fch" class="panel">
+<label for="c1">Název</label><input id="c1" maxlength="60" required placeholder="Projeď trail bez sesednutí">
+<label for="c2">Popis</label><textarea id="c2" rows="3" maxlength="400"></textarea>
+<label for="c3">Druh</label><select id="c3"><option value="once">Jednorázová (klepne Hotovo)</option><option value="daily">Opakovaná (každý den)</option><option value="quiz">Kvíz (vlastní otázky)</option></select>
+<label for="c4">Počet dní (u opakované)</label><input id="c4" type="number" min="1" max="14" value="5">
+<label for="c5">Otázky kvízu – každá na nový řádek: otázka | správná odpověď | špatná | špatná</label><textarea id="c5" rows="5" placeholder="Hlavní město Francie? | Paříž | Řím | Berlín"></textarea>
+<label>Pro koho</label>${KIDS.map(x=>`<label class="chk"><input type="checkbox" name="ck" value="${esc(x.id)}" ${x.id===CK?'checked':''}> ${esc(x.name)}</label>`).join('')}
+<p class="small mut">Když vyberete víc dětí, je challenge společná – odměnu dostanou, až ji splní oba.</p>
+<label for="c6">Odměna (minuty)</label><input id="c6" type="number" min="0" max="120" value="10">
+<label for="c7">Odměna (body)</label><input id="c7" type="number" min="0" max="1000" value="100">
+<label for="c8">Termín</label><input id="c8" type="date" value="${dstr(sun)}">
+<div class="row"><button class="btn">Vytvořit</button><button type="button" class="btn sec" data-act="home">Zpět</button></div></form>`);
+}
+function chCreate(){
+  const kids=[...document.querySelectorAll('input[name=ck]:checked')].map(x=>x.value), type=$('#c3').value;
+  const quiz=type==='quiz'?$('#c5').value.split('\n').map(l=>l.split('|').map(x=>x.trim()).filter(Boolean)).filter(a=>a.length>=3).map(a=>({q:a[0],opts:a.slice(1,5),a:0})):[];
+  const c={id:'c'+Date.now().toString(36),title:$('#c1').value.trim().slice(0,60),desc:$('#c2').value.trim().slice(0,400),type:['once','daily','quiz'].includes(type)?type:'once',days:Math.max(1,Math.min(14,+$('#c4').value||1)),quiz,kids,min:Math.max(0,Math.min(120,+$('#c6').value||0)),pts:Math.max(0,Math.min(1000,+$('#c7').value||0)),to:$('#c8').value||'',st:{}};
+  if(!c.title||!kids.length) return;
+  if(type==='quiz'&&!quiz.length) return chNewView();
+  saveChal([...CHAL,c],'Challenge vytvořena.');
+}
+async function saveChal(list,note){ try{ await setDoc(doc(db,'families',FAM,'config','challenges'),{list}); CHAL=list; coach(note) }catch(e){ coach('Uložení se nepovedlo: '+e.code) } }
+async function chDecide(reqId,ok){
+  const r=REQ.find(x=>x.id===reqId); if(!r) return;
+  try{
+    await updateDoc(doc(db,'families',FAM,'req',reqId),{ok:true,res:ok?'ok':'no',okAt:serverTimestamp()});
+    await saveChal(CHAL.map(c=>c.id===r.ch?Object.assign({},c,{st:Object.assign({},c.st,{[r.kid||'state']:ok?'ok':'no'})}):c), ok?'Challenge uznána.':'Challenge neuznána.');
+  }catch(e){ coach('Nepovedlo se: '+e.code) }
 }
 
 /* ---------- start dítěte, párování ---------- */
@@ -300,12 +505,15 @@ async function kidStart(){
     if(img!==cached){ LS.set('welcome',img); if(!cached) splash(img) }
   }).catch(()=>{});
   onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'settings')), s=>{ CFG=Object.assign({thr:80,per:5,cap:30},s.exists()?s.data():{}); if(VIEW==='home') home() }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'etapy')), s=>{ ECONF=s.exists()?s.data():{}; if(['home','archive'].includes(VIEW)) home() }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config','challenges'), s=>{ CHAL=(s.exists()&&s.data().list)||[]; if(VIEW==='home') home() }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home() } }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'kid',KID), s=>{
     const d=s.exists()?s.data():null; if(!d) return;
     if(rn(d)>rn(S)) adopt(d);
   }, ()=>{});
-  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ PEND=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); if(VIEW==='home') home() }, ()=>{});
+  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ const all=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); PEND=all.filter(r=>r.type!=='ch'); PENDCH=all.filter(r=>r.type==='ch').map(r=>r.ch); if(VIEW==='home') home() }, ()=>{});
+  await loadAllEtapy(P.level||4);
   dayCheck(); chips(); home();
 }
 
@@ -338,8 +546,9 @@ function coachStart(){
     first=false; document.title=REQ.length?`(${REQ.length}) Žádost o minuty`:'Trenérská zóna'; re();
   }, ()=>{});
   onSnapshot(collection(db,'families',FAM,'members'), q=>{ MEMS=q.docs.map(d=>d.data().kid||'state'); re() }, ()=>{});
+  loadAllEtapy().then(re);
   onSnapshot(collection(db,'families',FAM,'config'), q=>{
-    CONF={}; q.docs.forEach(d=>CONF[d.id]=d.data());
+    CONF={}; q.docs.forEach(d=>CONF[d.id]=d.data()); CHAL=(CONF.challenges&&CONF.challenges.list)||[];
     const list=(CONF.kids&&CONF.kids.list)||[];
     KIDS=list.length?list:[DEF_KID];
     if(!CONF.kids) setDoc(doc(db,'families',FAM,'config','kids'),{list:[DEF_KID]}).catch(()=>{});
@@ -366,8 +575,10 @@ function coach(note){
   const mem=MEMS.filter(x=>x===CK).length;
   show('coach', `<h1>Trenérská zóna</h1>${note?`<div class="fb ok">${esc(note)}</div>`:''}
 <div class="tabs">${KIDS.map(x=>`<button class="tab ${x.id===CK?'on':''}" data-act="ck" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="tab" data-act="addkid">+ Přidat dítě</button></div>
-<h2>Žádosti o odměnu</h2>${REQ.length?`<div class="list">${REQ.map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
+${coachChallenges()}
+<h2>Žádosti o minuty</h2>${REQ.filter(r=>r.type!=='ch').length?`<div class="list">${REQ.filter(r=>r.type!=='ch').map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
 <h2>${esc(p.name)} · ${th.short} · ${p.level}. třída</h2>
+${coachEtapy(p)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
 ${LETTERS.filter(l=>OB[l]).map(tr=>`<h2>${esc(tname(tr,th))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Kol</th><th class="n">Nejlepší</th><th></th></tr></thead><tbody>${Object.keys(LV_EX).map(e=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${exn(e,th)}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td><td class="n">${s.plays?`<button class="mini" data-act="rst" data-scope="ex" data-t="${tr}" data-ex="${e}">Vynulovat</button>`:''}</td></tr>` }).join('')}</tbody></table>${k&&Object.keys(k.stats.ex).some(x=>x.startsWith(tr+':'))?`<div class="row"><button class="btn sec" data-act="rst" data-scope="trail" data-t="${tr}">Vynulovat celý ${p.theme==='dance'?'sál':'trail'}</button></div>`:''}</div>`).join('')}
@@ -498,6 +709,22 @@ document.addEventListener('click', e=>{
   if(a==='home'){ R=null; MODE==='coach'&&started?coach():MODE==='kid'&&FAM?home():route() }
   else if(a==='trail'){ R=null; if(b.dataset.t) T=b.dataset.t; trail() }
   else if(a==='learn') learn();
+  else if(a==='training'){ R=null; training() }
+  else if(a==='archive') archive();
+  else if(a==='etapa') etapaView(b.dataset.e, b.dataset.arch==='1');
+  else if(a==='topic') topicView(b.dataset.e,b.dataset.t,b.dataset.arch==='1');
+  else if(a==='ch') startCh(b.dataset.e,b.dataset.t,b.dataset.c,b.dataset.arch==='1');
+  else if(a==='review') startReview();
+  else if(a==='chdone') chDone(b.dataset.id);
+  else if(a==='chday') chDay(b.dataset.id);
+  else if(a==='chquiz') chQuiz(b.dataset.id);
+  else if(a==='epub') setEconf(b.dataset.e,'pub',b.dataset.v==='1');
+  else if(a==='elist') setEconf(b.dataset.e,'list',b.dataset.v==='1');
+  else if(a==='etop') setEconf(b.dataset.e,'off',b.dataset.v==='1',b.dataset.t);
+  else if(a==='chappr') chDecide(b.dataset.id,true);
+  else if(a==='chrej') chDecide(b.dataset.id,false);
+  else if(a==='chdel'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu smazat?'; b.classList.add('warn'); return } saveChal(CHAL.filter(c=>c.id!==b.dataset.id),'Challenge smazána.') }
+  else if(a==='chnew') chNewView();
   else if(a==='bigrace'){ T='ALL'; start('zavod') }
   else if(a==='gallery') gallery();
   else if(a==='rwview') viewReward(b.dataset.t);
@@ -531,6 +758,7 @@ document.addEventListener('submit', e=>{
     const cur=ckProfile(), np={id:CK,name:$('#p1').value.trim().slice(0,30)||cur.name,voc:$('#p2').value.trim().slice(0,30),theme:$('#p3').value==='dance'?'dance':'bike',level:$('#p4').value==='3'?3:4,g:$('#p5').value==='f'?'f':'m'};
     saveKids(KIDS.map(x=>x.id===CK?np:x),'Profil uložen.');
   }
+  if(f.id==='fch') chCreate();
   if(f.id==='fadd'){
     const id='k'+Date.now().toString(36), np={id,name:$('#a1').value.trim().slice(0,30),voc:$('#a2').value.trim().slice(0,30),theme:$('#a3').value==='bike'?'bike':'dance',level:$('#a4').value==='4'?4:3,g:$('#a5').value==='m'?'m':'f'};
     if(!np.name) return;

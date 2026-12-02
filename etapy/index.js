@@ -1,0 +1,4 @@
+/* Seznam týdenních etap. Každá etapa má vlastní soubor; dětem se ukáže až po schválení tátou v trenérské zóně. */
+window.ETAPY_INDEX = [
+  {id:'2026-49', grade:4, from:'2026-11-30', to:'2026-12-06', title:'Etapa 30. 11.–6. 12.', file:'etapy/4/2026-49.js'}
+];
