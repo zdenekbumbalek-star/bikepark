@@ -53,7 +53,7 @@ window.OBSAH = {
       {s:'Kolem trailu voní léčivé b_linky.',c:'y',why:'bylinky – příbuzné se slovem bylina'},
       {s:'Můj nový dres je celý b_lý.',c:'í',why:'bílý – není vyjmenované ani příbuzné'},
       {s:'Větev mě na sjezdu švihla jako b_č.',c:'i',why:'bič – není vyjmenované slovo'},
-      {s:'Po jízdě mi v láhvi zb_l jen kousek vody.',c:'y',why:'zbyl – příbuzné se slovem být'},
+      {s:'Po jízdě mi v láhvi zb_l jen kousek vody.',c:'y',why:'zbyl – od zbýt: voda ještě BYLA, zůstala → být'},
       {s:'U cesty se pásla kob_la s hříbětem.',c:'y',why:'kobyla – vyjmenované slovo'},
       {s:'Na trailu musíš být b_strý a rychle se rozhodnout.',c:'y',why:'bystrý – vyjmenované slovo'},
       {s:'V ohradě u trati stál mohutný b_k.',c:'ý',why:'býk – vyjmenované slovo'},
@@ -66,7 +66,7 @@ window.OBSAH = {
       {s:'Do garáže jsme koupili nový náb_tek a stojan na kola.',c:'y',why:'nábytek – vyjmenované slovo'},
       {s:'V trávě u dropu cvrlikala kob_lka.',c:'y',why:'kobylka – příbuzné se slovem kobyla'},
       {s:'Na kole jsme dojeli až do Přib_slavi.',c:'y',why:'Přibyslavi – vyjmenované slovo Přibyslav'},
-      {s:'Na konci trati mi už nezb_la žádná síla.',c:'y',why:'nezbyla – příbuzné se slovem být'}
+      {s:'Na konci trati mi už nezb_la žádná síla.',c:'y',why:'nezbyla – od zbýt: síla už nebyla, nezůstala → být'}
     ],
     chytaky: [
       ['být × bít','Chci být rychlý. × Nesmíš bít psa (bít = mlátit).'],

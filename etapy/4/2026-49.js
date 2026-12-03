@@ -27,7 +27,7 @@
               {m:'sb_rka známek',c:'í',root:'brát',why:'sbírka – od brát (sebrat, sbírat)'},
               {m:'odb_t si úkol',c:'ý',root:'být',why:'odbýt – příbuzné s být'},
               {m:'ub_tovna u trati',c:'y',root:'být',why:'ubytovna – od být (bydlet)'},
-              {m:'zb_tky jídla',c:'y',root:'být',why:'zbytky – od zbýt (být)'},
+              {m:'zb_tky jídla',c:'y',root:'být',why:'zbytky – od zbýt: to, co ještě JE, co zůstalo → být'},
               {m:'pouliční b_tka',c:'i',root:'bít',why:'bitka – od bít (tlouct se)'},
               {m:'b_lá čepice',c:'í',root:'bílý',why:'bílá – od bílý (barva)'},
               {m:'odb_rat časopis',c:'í',root:'brát',why:'odbírat – od brát'},
@@ -39,7 +39,7 @@
           { id:'vety', type:'gap', name:'Věty s předponami', sub:'Doplň i/y ve větě',
             items:[
               {s:'Baterku do světla jsem nab_l přes noc.',c:'i',why:'nabil – od nabít (bít)'},
-              {s:'Po závodě zb_lo trochu času na svačinu.',c:'y',why:'zbylo – od zbýt (být)'},
+              {s:'Po závodě zb_lo trochu času na svačinu.',c:'y',why:'zbylo – od zbýt: čas ještě BYL, zůstal → být'},
               {s:'Kamarád si při pádu rozb_l koleno.',c:'i',why:'rozbil – od rozbít (bít)'},
               {s:'Na horách jsme b_vali celý týden.',c:'y',why:'bývali – od být'},
               {s:'Trenér sb_ral kužely po trati.',c:'í',why:'sbíral – od brát (sebrat)'},

@@ -10,7 +10,7 @@
     bonus: {etapa:10, list:5},
     topics: [
       { id:'cj', subj:'Čeština', name:'Být, nebo bít? (první slova po B)',
-        tip:'BÝT znamená existovat, někde se nacházet nebo bydlet (byl jsem doma, bývá zima, bydlím) → píšeš y/ý. BÍT znamená tlouct, udeřit (bít do bubnu, hodiny bijí, srdce bije) → píšeš i/í. Zkus si říct: dá se místo toho říct „tlouct“? Pak je to BÍT.',
+        tip:'BÝT znamená existovat, někde se nacházet nebo bydlet (byl jsem doma, bývá zima, bydlím) → píšeš y/ý. BÍT znamená tlouct, udeřit (bít do bubnu, hodiny bijí, srdce bije) → píšeš i/í. Zkus si říct: dá se místo toho říct „tlouct“? Pak je to BÍT. Pozor: zbýt, zbývat, zbytek patří k BÝT – zbytek je to, co ještě JE (zůstalo).',
         challenges: [
           { id:'koren', type:'koren', name:'Být, nebo bít?', sub:'Nejdřív urči, jestli jde o být, nebo bít, pak doplň i/y',
             roots:['být','bít'],
@@ -26,7 +26,7 @@
               {m:'b_valý kamarád',c:'ý',root:'být',why:'bývalý – od být (kdo býval)'},
               {m:'kluci se b_li',c:'i',root:'bít',why:'bili se – od bít (prát se)'},
               {m:'nab_t baterku',c:'í',root:'bít',why:'nabít – od bít'},
-              {m:'zb_tek dortu',c:'y',root:'být',why:'zbytek – od zbýt (být)'}
+              {m:'zb_tek dortu',c:'y',root:'být',why:'zbytek – od zbýt: zbytek je to, co ještě JE, co zůstalo → být'}
             ] },
           { id:'vety', type:'gap', name:'Věty s být a bít', sub:'Doplň i/y ve větě',
             items:[
