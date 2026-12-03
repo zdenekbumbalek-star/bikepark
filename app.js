@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03o';
+const VER = '2026-12-03p';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -991,7 +991,7 @@ function dashHTML(p,k){
   const cur=sk.filter(x=>x.c[0]>0).sort((a,b)=>a.p-b.p);
   const old=sk.filter(x=>!x.c[0]&&x.t[0]>=5&&x.tp<70).sort((a,b)=>a.tp-b.tp).slice(0,3);
   const ago=d=>{ const n=Math.round((Date.now()-new Date(d+'T12:00:00'))/(7*864e5)); return n<=1?'před týdnem':`před ${n} týdny` };
-  const skRow=x=>`<details class="skrow"><summary><span>${esc(x.n)}<br><span class="small mut">${esc(x.s)} · ${x.c[1]}/${x.c[0]} správně</span></span><b class="${pcol(x.p)}">${x.p} %</b></summary>${x.x&&x.x.length?xsHTML(x.x):'<p class="small mut">Bez zaznamenaných chyb.</p>'}</details>`;
+  const skRow=x=>`<details class="skrow"><summary><span>${esc(x.n)}<br><span class="small mut">${esc(x.s)} · ${x.c[1]}/${x.c[0]} správně</span></span><b class="${pcol(x.p)}">${x.p} %</b></summary>${x.x&&x.x.length?xsHTML(x.x)+(x.c[0]-x.c[1]>x.x.length?`<p class="small mut">Ukázka posledních chyb. U starších kol se ukládala jen procenta, bez podrobností.</p>`:''):x.c[1]<x.c[0]?'<p class="small mut">Podrobnosti k těmto chybám nemáme – jde o starší kola, u kterých se ukládala jen procenta. U nových kol se chyby zapisují.</p>':'<p class="small mut">Bez chyb ✓</p>'}</details>`;
   return `<div class="kpis"><div class="kpi"><span>Školní úkoly</span><b>${ep?`${ep.d}/${ep.n}`:'–'}</b></div><div class="kpi"><span>Výzvy od rodičů</span><b>${chs.length?`${chd}/${chs.length}`:'–'}</b></div>
 <div class="kpi"><span>Úspěšnost</span><b class="${pcol(pctOf(tw))}">${tw[0]?pctOf(tw)+' %':'–'}</b></div><div class="kpi"><span>Čas učení</span><b>${Math.round(W.sec/60)} min</b></div></div>
 <p class="small mut" style="margin-top:4px">Tento týden · ${fmtWk(w0)}</p>
