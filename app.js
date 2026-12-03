@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03r';
+const VER = '2026-12-03s';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -677,12 +677,15 @@ function sibStats(d){
   const t=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
   return {p:pctOf(t),q:t[0],ok:t[1],min:Math.round(W.sec/60),r:W.r,st:streakNow(d&&d.streak),pts:(d&&d.pts)||0};
 }
+function sibCard(name,theme,g,x,me){
+  const ic=theme==='dance'?'💃':'🚵';
+  return `<div class="panel sib${me?' me':''}"><div class="sibh"><span class="sibi">${ic}</span><b>${esc(name)}</b></div>${x&&x.q?`<div class="sibs"><div><b class="${pcol(x.p)}">${x.p} %</b><span>úspěšnost</span></div><div><b>${x.q}</b><span>otázek</span></div><div><b>${x.min}</b><span>minut</span></div><div><b>${x.st}</b><span>dní v řadě</span></div></div>`:`<p class="small mut">${me?'Tento týden jsi ještě netrénoval'+(g==='f'?'a':'')+' – jdeme na to!':'Tento týden ještě netrénoval'+(g==='f'?'a':'')+'.'}</p>`}</div>`;
+}
 function sibHTML(){
   if(!SIBL.length) return '';
-  const me=sibStats(S), cards=SIBL.map(k=>{ const d=SIB[k.id]; const x=d?sibStats(d):null; const ic=(k.theme==='dance')?'💃':'🚵';
-    return `<div class="panel sib"><div class="sibh"><span class="sibi">${ic}</span><b>${esc(k.name)}</b><span class="small mut">tento týden</span></div>${x&&x.q?`<div class="sibs"><div><b class="${pcol(x.p)}">${x.p} %</b><span>úspěšnost</span></div><div><b>${x.q}</b><span>otázek</span></div><div><b>${x.min}</b><span>minut</span></div><div><b>${x.st}</b><span>dní v řadě</span></div></div>`:`<p class="small mut">Tento týden ${k.g==='f'?'ještě netrénovala':'ještě netrénoval'}.</p>`}</div>` }).join('');
+  const me=sibStats(S);
   const tot=me.q+SIBL.reduce((a,k)=>a+(SIB[k.id]?sibStats(SIB[k.id]).q:0),0);
-  return `<h2>Sourozenci</h2>${cards}${tot?`<p class="note">Spolu jste tento týden zvládli <b>${tot}</b> otázek. Ty ${me.q?`máš ${me.q} otázek a ${me.p} % správně`:'zatím nic'} – jen tak dál!</p>`:''}`;
+  return `<h2>Tento týden</h2>${sibCard('Ty',P.theme,P.g,me,true)}${SIBL.map(k=>sibCard(k.name,k.theme,k.g,SIB[k.id]?sibStats(SIB[k.id]):null,false)).join('')}${tot?`<p class="note">Spolu jste tento týden zvládli <b>${tot}</b> otázek.</p>`:''}`;
 }
 /* ---------- oznámení dítěti: rodič schválil odměnu ---------- */
 async function watchReq(ids){
