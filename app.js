@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03d';
+const VER = '2026-12-03e';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -531,8 +531,10 @@ const chKey = (e,t,c) => `E:${e.id}:${t.id}:${c.id}`;
 const chOk = (e,t,c,st=S,thr=CFG.thr) => (((st.stats||{}).ex||{})[chKey(e,t,c)]||{best:0}).best>=thr;
 const tDone = (e,t,st,thr) => t.challenges.filter(c=>chOk(e,t,c,st,thr)).length;
 function eProg(e,c=ECONF,st=S,thr=CFG.thr){ let d=0,n=0; for(const t of eTopics(e,c)){ d+=tDone(e,t,st,thr); n+=t.challenges.length } return {d,n,all:n>0&&d===n} }
-const curEtapa = () => myIdx().filter(e=>isPub(e)&&today()<=e.to).sort((a,b)=>a.from<b.from?-1:1)[0];
-const pastEtapy = () => myIdx().filter(e=>isPub(e)&&today()>e.to);
+const isDone = (e,c=ECONF) => !!(c.done&&c.done[e.id]);
+const isArch = (e,c=ECONF) => isPub(e,c)&&(isDone(e,c)||today()>e.to);
+const curEtapa = () => myIdx().filter(e=>isPub(e)&&!isDone(e)&&today()<=e.to).sort((a,b)=>a.from<b.from?-1:1)[0];
+const pastEtapy = () => myIdx().filter(e=>isArch(e));
 function creditAll(){
   S.et=S.et||{}; S.chPaid=S.chPaid||{}; let changed=false; const notes=[];
   for(const e of myIdx().filter(x=>isPub(x))){
@@ -652,15 +654,29 @@ function chQuiz(id){
 /* ---------- trenérská zóna: etapy a challenge ---------- */
 function coachEtapy(p){
   const ec=CONF[cfgId(CK,'etapy')]||{}, cfg=Object.assign({thr:80},CONF[cfgId(CK,'settings')]||{}), k=K?Object.assign(fresh(),K):fresh();
-  const list=allIdx().filter(e=>e.grade===p.level&&pk(e)).slice(0,6);
+  const list=allIdx().filter(e=>e.grade===p.level&&pk(e)).slice(0,20);
   if(!list.length) return `<div class="panel"><p class="mut">Pro ${p.level}. třídu zatím není připravená žádná etapa. Pošlete Claudovi týdenní přehled z EduPage.</p></div>`;
-  return `<h2>Etapy</h2><div class="list">${list.map(e=>{
-    const pub=isPub(e,ec), past=today()>e.to, pr=eProg(e,ec,k,cfg.thr), ld=ec.list&&ec.list[e.id];
-    return `<div class="panel"><b>${esc(e.title)}</b> <span class="medal ${pub?(past?'m2':'m1'):'m3'}" style="margin-left:6px">${pub?(past?'Archiv':'Zveřejněno'):'Koncept'}</span>
+  const card=e=>{
+    const pub=isPub(e,ec), arch=isArch(e,ec), past=today()>e.to, pr=eProg(e,ec,k,cfg.thr), ld=ec.list&&ec.list[e.id];
+    if(arch) return `<div class="panel"><b>${esc(e.title)}</b> <span class="medal m2" style="margin-left:6px">Archiv</span>
+<p class="small mut">Splněno ${pr.d}/${pr.n} výzev${pr.all?' · celá etapa ✓':''}${ld?' · pracovní list ✓':''}</p>
+<p class="small mut">${pk(e).topics.map(t=>t.challenges.map(c=>{ const x=(k.stats.ex||{})[chKey(e,t,c)]; return `${esc(c.name)}: ${x?`${x.best} %`:'–'}` }).join(' · ')).join(' · ')}</p>
+<div class="row">${!past?`<button class="btn sec" data-act="earch" data-e="${e.id}" data-v="0">Vrátit mezi aktivní</button>`:''}<button class="btn sec" data-act="elist" data-e="${e.id}" data-v="${ld?0:1}">${ld?'Pracovní list ✓ (zrušit)':'Pracovní list hotový'}</button></div></div>`;
+    return `<div class="panel"><b>${esc(e.title)}</b> <span class="medal ${pub?'m1':'m3'}" style="margin-left:6px">${pub?'Zveřejněno':'Koncept'}</span>
 <p class="small mut">Splněno ${pr.d}/${pr.n} výzev${pr.all?' · celá etapa ✓':''}</p>
 <table><tbody>${pk(e).topics.map(t=>{ const off=ec.off&&ec.off[e.id]&&ec.off[e.id][t.id]; return `<tr><td>${esc(t.subj)}: ${esc(t.name)}<br><span class="small mut">${t.challenges.map(c=>{ const x=(k.stats.ex||{})[chKey(e,t,c)]; return `${esc(c.name)}: ${x?`${x.best} % (${x.plays}×)`:'–'}` }).join(' · ')}</span></td><td class="n">${off?'–':tDone(e,t,k,cfg.thr)+'/'+t.challenges.length}</td><td class="n"><button class="mini" data-act="etop" data-e="${e.id}" data-t="${t.id}" data-v="${off?0:1}">${off?'Zapnout':'Vypnout'}</button></td></tr>` }).join('')}</tbody></table>
-<div class="row"><button class="btn ${pub?'sec':''}" data-act="epub" data-e="${e.id}" data-v="${pub?0:1}">${pub?'Skrýt':'Zveřejnit'}</button>${pub?`<button class="btn sec" data-act="elist" data-e="${e.id}" data-v="${ld?0:1}">${ld?'Pracovní list ✓ (zrušit)':'Pracovní list hotový'}</button>`:''}</div></div>`;
-  }).join('')}</div>`;
+<div class="row"><button class="btn ${pub?'sec':''}" data-act="epub" data-e="${e.id}" data-v="${pub?0:1}">${pub?'Skrýt':'Zveřejnit'}</button>${pub||pr.d?`<button class="btn sec" data-act="earch" data-e="${e.id}" data-v="1">Uzavřít do archivu</button>`:''}${pub?`<button class="btn sec" data-act="elist" data-e="${e.id}" data-v="${ld?0:1}">${ld?'Pracovní list ✓ (zrušit)':'Pracovní list hotový'}</button>`:''}</div>
+<p class="small mut">Skrýt = dítě etapu vůbec neuvidí. Uzavřít do archivu = zmizí z hlavní stránky a dítě ji najde v Archivu.</p></div>`;
+  };
+  const act=list.filter(e=>!isArch(e,ec)&&!(today()>e.to&&!isPub(e,ec))), arc=list.filter(e=>isArch(e,ec));
+  return `<h2>Etapy</h2>${act.length?`<div class="list">${act.map(card).join('')}</div>`:'<div class="panel"><p class="mut">Žádná aktivní etapa. Pošlete Claudovi týdenní přehled z EduPage.</p></div>'}
+${arc.length?`<details class="panel" style="margin-top:10px"><summary><b>Archiv etap (${arc.length})</b></summary><div class="list" style="margin-top:10px">${arc.map(card).join('')}</div></details>`:''}`;
+}
+async function setEarch(eid,val){
+  const id=cfgId(CK,'etapy'), c=JSON.parse(JSON.stringify(CONF[id]||{}));
+  c.done=Object.assign({},c.done,{[eid]:val}); if(val) c.pub=Object.assign({},c.pub,{[eid]:true});
+  try{ await setDoc(doc(db,'families',FAM,'config',id),c); CONF[id]=c; logA(`${val?mg('uzavřel','uzavřela'):mg('znovu otevřel','znovu otevřela')} etapu ${eid} – ${ckName(CK)}`); coach(val?'Etapa přesunuta do archivu.':'Etapa je znovu aktivní.') }
+  catch(e){ coach('Uložení se nepovedlo: '+e.code) }
 }
 async function setEconf(eid,field,val,tid){
   const id=cfgId(CK,'etapy'), c=JSON.parse(JSON.stringify(CONF[id]||{}));
@@ -1035,6 +1051,7 @@ document.addEventListener('click', e=>{
   else if(a==='chday') chDay(b.dataset.id);
   else if(a==='chquiz') chQuiz(b.dataset.id);
   else if(a==='epub') setEconf(b.dataset.e,'pub',b.dataset.v==='1');
+  else if(a==='earch') setEarch(b.dataset.e,b.dataset.v==='1');
   else if(a==='elist') setEconf(b.dataset.e,'list',b.dataset.v==='1');
   else if(a==='etop') setEconf(b.dataset.e,'off',b.dataset.v==='1',b.dataset.t);
   else if(a==='chappr') chDecide(b.dataset.id,true);
