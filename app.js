@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03k';
+const VER = '2026-12-03l';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -74,7 +74,7 @@ let ECONF = {}, CHAL = [], PENDCH = [], ETL = {}, PARENTS = [], ME = null, LOG =
 const PRESETS = {tata:{name:'Táta',pos:'Tátova',dat:'tátovi',voc:'Tati',g:'m'},mama:{name:'Máma',pos:'Mámina',dat:'mámě',voc:'Mami',g:'f'},babi:{name:'Babička',pos:'Babiččina',dat:'babičce',voc:'Babi',g:'f'},deda:{name:'Děda',pos:'Dědova',dat:'dědovi',voc:'Dědo',g:'m'}};
 const mg = (m,f) => ME&&ME.g==='f' ? f : m;
 const cfg0 = () => CONF[cfgId(CK,'settings')]||{};
-let PAIRP = null, ownerFixed = false;
+let PAIRP = null, ownerFixed = false, CT = 'home', REQMIN = () => '';
 async function logA(what){ try{ await addDoc(collection(db,'families',FAM,'log'),{d:new Date().toISOString(),who:ME?ME.name:'Rodič',what}) }catch(e){} }
 const parentOf = uid => PARENTS.find(x=>x.uid===uid);
 const chLabel = c => { const p=parentOf(c.by); return p ? `${p.pos} challenge` : 'Výzva od rodičů' };
@@ -116,6 +116,7 @@ function unlocked(i){ const O=ORD(), k=O[i]; if(!OB[k]) return false; return i==
 /* keep = obnovení stejné obrazovky (živá data): zachová pozici, otevřené sekce a rozepsané formuláře */
 let pendingRe=null, dirty=false;
 function show(view, html, keep){
+  document.body.classList.toggle('coachmode', view==='coach');
   if(keep&&VIEW===view){
     if(app.__last===html) return;
     const ae=document.activeElement;
@@ -251,6 +252,36 @@ function flipCard(i){
   if(a.id===b.id){ R.open.forEach(k=>R.done.add(k)); R.open=[]; hit(true,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.lock=false; R.done.size===R.pairs*2?finish():drawServis() },500) }
   else { R.miss++; hit(false,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.open=[]; R.lock=false; drawServis() },1100) }
 }
+/* ---------- dlouhodobé statistiky: týdny a dovednosti ---------- */
+const SUBJS=['Čeština','Matematika','Čtení','Člověk a svět','Angličtina','Výzvy od rodičů'];
+const wkId = d => { const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return dstr(x) };
+const wkAdd = (w,n) => { const x=new Date(w+'T12:00:00'); x.setDate(x.getDate()+7*n); return dstr(x) };
+const fmtWk = w => { const a=new Date(w+'T12:00:00'), b=new Date(a); b.setDate(b.getDate()+6); return `${a.getDate()}. ${a.getMonth()+1}.–${b.getDate()}. ${b.getMonth()+1}.` };
+function aggAdd(st,{d,s:subj,n:name,cnt,ok,sec,x}){
+  st.wk=st.wk||{}; st.sk=st.sk||{}; const w=wkId(d);
+  const W=st.wk[w]=st.wk[w]||{s:{},sec:0,r:0}; const ws=W.s[subj]=W.s[subj]||[0,0]; ws[0]+=cnt; ws[1]+=ok; W.sec+=sec||0; W.r++;
+  const id=subj+'|'+name, K=st.sk[id]=st.sk[id]||{s:subj,n:name,t:[0,0],w:{},x:[]};
+  K.t[0]+=cnt; K.t[1]+=ok; const kw=K.w[w]=K.w[w]||[0,0]; kw[0]+=cnt; kw[1]+=ok; K.last=String(d).slice(0,10);
+  const ws2=Object.keys(K.w).sort(); while(ws2.length>16) delete K.w[ws2.shift()];
+  if(x&&x.length) K.x=[...x.map(m=>({...m,d:String(d).slice(0,10)})),...K.x].slice(0,6);
+}
+function trailLetter(w){ for(const l of LETTERS) for(const th of Object.values(THEMES)) if(tname(l,th)===w) return l; return null }
+function histSkill(h){
+  const w=String(h.w||'').replace(' (archiv)','');
+  if(SUBJS.includes(w)) return {s:w,n:h.t};
+  if(String(h.k||'').startsWith('CH:')||/Výzva|challenge/i.test(w)){ const v=(window.VYZVY||[]).find(x=>'CH:'+x.id===h.k)||{}; return {s:v.subj||'Výzvy od rodičů',n:v.skill||h.t} }
+  if(w==='Opakovačka') return {s:'Čeština',n:'Vyjmenovaná slova – opakování'};
+  const l=trailLetter(w); return {s:'Čeština',n:l?'Vyjmenovaná slova po '+l:'Vyjmenovaná slova – všechna'};
+}
+function aggFromHist(st){
+  if(st.agg) return st; st.wk={}; st.sk={};
+  for(const h of [...(st.hist||[])].reverse()){ const sk=histSkill(h), cnt=h.n||10, ok=h.n?h.o:Math.round((h.p||0)/10); aggAdd(st,{d:h.d,s:sk.s,n:sk.n,cnt,ok,sec:h.s,x:h.x}) }
+  st.agg=1; return st;
+}
+function roundSkill(){
+  if(R.sk) return R.sk;
+  return {s:'Čeština',n:T==='ALL'?'Vyjmenovaná slova – všechna':'Vyjmenovaná slova po '+T};
+}
 const xsHTML = xs => `<ul class="xs">${xs.map(x=>`<li>${esc(x.q)}<br><span class="no">✗ ${esc(x.a)}</span> · <span class="ok">✓ ${esc(x.r)}</span></li>`).join('')}</ul>`;
 function finish(){
   dayCheck(); const t=today(), ex=R.ex, key=R.key||T+':'+ex, sec=Math.round((Date.now()-R.start)/1000);
@@ -264,6 +295,7 @@ function finish(){
   else if(pct>=CFG.thr){ const base=S.earned.done[key]?Math.ceil(CFG.per/2):CFG.per; earned=Math.max(0,Math.min(base,CFG.cap-S.earned.min)); capped=earned<base; S.earned.min+=earned; S.earned.done[key]=1; S.bank+=earned; S.pts+=20 }
   if(R.onDone) R.onDone(pct);
   const LG=R.log||[], xs=LG.filter(x=>!x.ok).slice(0,15).map(({q,a,r})=>({q,a,r}));
+  aggFromHist(S); { const sk=roundSkill(); aggAdd(S,{d:new Date().toISOString(),s:sk.s,n:sk.n,cnt:LG.length||10,ok:LG.length?LG.filter(x=>x.ok).length:Math.round(pct/10),sec,x:xs}) }
   S.hist=[{d:new Date().toISOString(),w:R.where||tname(T),t:R.title||exn(ex),p:pct,s:sec,k:key,...(LG.length?{n:LG.length,o:LG.filter(x=>x.ok).length,x:xs}:{})},...(S.hist||[])].slice(0,40);
   LS.set('state', JSON.stringify(S)); push(); chips();
   const wr=[...new Set(R.wrong)];
@@ -615,14 +647,14 @@ function startCh(eid,tid,cid,arch){
   if(c.type==='koren') items=shuf(c.items).map(i=>{ const k=i.m.indexOf('_'); return {kind:'koren',pre:i.m.slice(0,k),post:i.m.slice(k+1),c:i.c,root:i.root,why:i.why,key:i.why.split(' – ')[0]} });
   if(c.type==='quiz') items=c.story?quizItems(c.items):shuf(quizItems(c.items));
   const da=`data-e="${eid}" data-t="${tid}" data-arch="${arch?1:0}"`;
-  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:chKey(e,t,c),title:c.name,where:t.subj+(arch?' (archiv)':''),low:arch,roots:c.roots||[],
+  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:chKey(e,t,c),title:c.name,where:t.subj+(arch?' (archiv)':''),sk:{s:t.subj,n:c.skill||c.name},low:arch,roots:c.roots||[],
      again:`<button class="btn" data-act="ch" ${da} data-c="${cid}">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="topic" ${da}>Zpět na téma</button>`};
   show('game', `<h1>${esc(c.name)}</h1><p class="mut">${esc(t.subj)} · ${esc(c.sub||'')}</p>${c.story?`<details class="panel story" open><summary><b>Příběh – přečti si ho</b></summary><p>${esc(c.story)}</p></details>`:''}${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="topic" ${da}>${TH.stop}</button></div>`);
   drawQ();
 }
 function startReview(){
   const items=shuf(reviewItems()).slice(0,10); if(items.length<4) return home();
-  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'REV:opak',title:'Opakovačka',where:'Opakovačka',low:true,
+  R={ex:'e',items,i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'REV:opak',title:'Opakovačka',where:'Opakovačka',sk:{s:'Čeština',n:'Vyjmenovaná slova – opakování'},low:true,
      again:`<button class="btn" data-act="review">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="home">Domů</button>`};
   show('game', `<h1>Opakovačka</h1><p class="mut">Slova, ve kterých jsi chyboval${gv('','a')}.</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="home">${TH.stop}</button></div>`);
   drawQ();
@@ -659,7 +691,7 @@ async function chDone(id,silent){
 function chDay(id){ S.ch=S.ch||{}; S.ch[id]=Object.assign({},S.ch[id],{[today()]:1}); save(); home() }
 function chQuiz(id){
   const c=CHAL.find(x=>x.id===id); if(!c||!(c.quiz||[]).length) return;
-  R={ex:'e',items:shuf(quizItems(c.quiz)),i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'CH:'+id,where:chLabel(c),title:c.title,noMin:true,
+  R={ex:'e',items:shuf(quizItems(c.quiz)),i:0,ok:0,combo:0,start:Date.now(),wrong:[],lock:false,key:'CH:'+id,where:chLabel(c),title:c.title,sk:(()=>{ const v=(window.VYZVY||[]).find(x=>x.id===c.id)||{}; return {s:c.subj||v.subj||'Výzvy od rodičů',n:c.skill||v.skill||c.title} })(),noMin:true,
      onDone:pct=>{ if(pct>=CFG.thr&&!PENDCH.includes(id)) chDone(id,true) },
      again:`<button class="btn" data-act="chquiz" data-id="${esc(id)}">${TH.again}</button>`, backBtn:`<button class="btn sec" data-act="home">Domů</button>`};
   show('game', `<h1>${esc(c.title)}</h1><p class="mut">${esc(chLabel(c))} · kvíz · na splnění potřebuješ ${CFG.thr} %</p>${strip(0)}<div id="qa"></div><div class="row"><button class="btn sec" data-act="home">${TH.stop}</button></div>`);
@@ -709,9 +741,9 @@ function coachChallenges(){
   const pend=REQ.filter(r=>r.type==='ch'), act=CHAL.filter(c=>!c.to||c.to>=dstr(new Date(Date.now()-7*864e5)));
   const stTxt=(c,k)=>{ const s=(c.st||{})[k], by=(c.stBy||{})[k]; return s==='ok'?`splněno ✓${by?` (${by})`:''}`:s==='no'?'neuznáno':REQ.some(r=>r.type==='ch'&&r.ch===c.id&&r.kid===k)?'čeká na vás':'—' };
   return `<h2>Výzvy od rodičů</h2>
-${pend.map(r=>`<div class="panel reward"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění:<br><span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
+${''&&pend.map(r=>`<div class="panel reward"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění:<br><span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
 ${act.length?`<div class="list">${act.map(c=>`<div class="panel"><b>${esc(c.title)}</b> <span class="small mut">${{once:'jednorázová',daily:`${c.days||1}× denně`,quiz:'kvíz'}[c.type]||''} · ${+c.min||0} min${c.to?` · do ${fmtD(c.to)}`:''}</span><p class="small">${(c.kids||[]).map(k=>`${esc(ckName(k))}: ${stTxt(c,k)}`).join(' · ')}</p>${chResHTML(c)}<button class="mini" data-act="chdel" data-id="${esc(c.id)}">Smazat</button></div>`).join('')}</div>`:'<p class="mut">Žádná aktivní challenge.</p>'}
-${(window.VYZVY||[]).filter(v=>!CHAL.some(c=>c.id===v.id)&&vKids(v).length&&(!v.to||v.to>=dstr(new Date()))).map(v=>`<div class="panel"><span class="small mut">Připravená výzva · ${esc(vKids(v).map(ckName).join(', '))}</span><br><b>${esc(v.title)}</b> <span class="small mut">${+v.min||0} min · ${+v.pts||0} bodů${v.to?` · do ${fmtD(v.to)}`:''}</span><p class="small pdesc">${esc(v.desc)}</p><button class="btn" data-act="chpreset" data-id="${esc(v.id)}">Zadat výzvu</button></div>`).join('')}
+${(window.VYZVY||[]).filter(v=>!CHAL.some(c=>c.id===v.id)&&vKids(v).length&&(!v.to||v.to>=dstr(new Date()))).map(v=>`<div class="panel"><span class="small mut">Připravená výzva · ${esc(vKids(v).map(ckName).join(', '))}</span><br><b>${esc(v.title)}</b> <span class="small mut">${+v.min||0} min · ${+v.pts||0} bodů${v.to?` · do ${fmtD(v.to)}`:''}</span><details class="small"><summary>Zadání</summary><p class="pdesc">${esc(v.desc)}</p></details><button class="btn" data-act="chpreset" data-id="${esc(v.id)}">Zadat výzvu</button></div>`).join('')}
 <div class="row"><button class="btn sec" data-act="chnew">+ Nová challenge</button></div>`;
 }
 function chNewView(){
@@ -866,7 +898,7 @@ async function coachStart(){
     if(!has){ started=false; return parentJoinView() }
     LS.set('owner','1');
   }
-  FAM=fam;
+  FAM=fam; CT=LS.get('ct')||'home';
   document.body.classList.remove('th-dance'); document.title='Rodičovská zóna'; $('.brand').textContent='Rodičovská zóna';
   const re=()=>{ if(VIEW==='coach') coach() };
   subKid();
@@ -900,6 +932,56 @@ function imgRow(id,label,hint){
   const im=safeImg((CONF[cfgId(CK,id)]||{}).img);
   return `<div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">${im?`<img class="thumb" src="${im}" alt="">`:'<div class="thumb" style="background:var(--card2)"></div>'}<div style="flex:1;min-width:140px"><b>${esc(label)}</b><br><span class="small mut">${im?'Obrázek nahrán':hint||'Bez obrázku'}</span></div><label class="btn sec" style="display:inline-flex;align-items:center">${im?'Změnit':'Nahrát'}<input type="file" accept="image/*" data-rw="${id}" hidden></label>${im?`<button class="btn sec" data-act="rwdel" data-t="${id}">Odebrat</button>`:''}</div>`;
 }
+/* ---------- rodičovská zóna: záložky ---------- */
+const CTABS=[['home','Přehled','⌂'],['ukoly','Úkoly','✓'],['hist','Historie','▤'],['nast','Nastavení','⚙']];
+function todoCount(){ return REQ.length }
+function navHTML(){ const n=todoCount(); return `<nav class="cnav">${CTABS.map(t=>`<button class="${CT===t[0]?'on':''}" data-act="ctab" data-id="${t[0]}"><span class="ci">${t[2]}</span>${t[1]}${t[0]==='home'&&n?`<b class="cbadge">${n}</b>`:''}</button>`).join('')}</nav>` }
+function todoHTML(){
+  const pend=REQ.filter(r=>r.type==='ch'), mins=REQ.filter(r=>r.type!=='ch');
+  if(!pend.length&&!mins.length) return '';
+  return `<div class="panel todo"><h3 style="margin-top:0">K vyřízení (${pend.length+mins.length})</h3>
+${pend.map(r=>`<div class="reward" style="margin:8px 0"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění: <span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:6px 0 0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
+${mins.length?REQMIN():''}</div>`;
+}
+const pctOf = a => a&&a[0]?Math.round(a[1]/a[0]*100):null;
+const pcol = v => v==null?'':v<70?'bad':v<85?'mid':'good';
+function spark(vals){
+  const vv=vals.filter(v=>v!=null), lo=Math.max(0,Math.min(...vv)-10), hi=Math.min(100,Math.max(...vv)+10), rg=Math.max(20,hi-lo); const pts=vals.map((v,i)=>v==null?null:[i*16,22-((v-lo)/rg)*20]).filter(Boolean); if(pts.length<2) return '<svg class="spark" viewBox="0 0 112 24"></svg>';
+  return `<svg class="spark" viewBox="0 0 112 24"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.8" fill="currentColor"/>`).join('')}</svg>`;
+}
+function kidAgg(k){ if(!k) return null; const c=JSON.parse(JSON.stringify(k)); return aggFromHist(c) }
+function dashHTML(p,k){
+  if(!k) return `<div class="panel"><p class="mut">${esc(p.name)} zatím nic nehrál${p.g==='f'?'a':''}. Jakmile začne, uvidíte tu přehled.</p></div>`;
+  const A=kidAgg(k), w0=wkId(new Date()), W=(A.wk||{})[w0]||{s:{},sec:0,r:0};
+  const ec=CONF[cfgId(CK,'etapy')]||{}, thr=(CONF[cfgId(CK,'settings')]||{}).thr||80;
+  const et=allIdx().filter(e=>e.grade===p.level&&pk(e)&&isPub(e,ec)&&e.from<=dstr(new Date(Date.now()+3*864e5))&&e.to>=w0)[0];
+  const ep=et?eProg(et,ec,k,thr):null;
+  const chs=CHAL.filter(c=>(c.kids||[]).includes(CK)&&(!c.to||c.to>=w0)), chd=chs.filter(c=>(c.st||{})[CK]==='ok').length;
+  const tw=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+  const weeks=[...Array(8)].map((_,i)=>wkAdd(w0,i-7));
+  const subs=[...new Set(weeks.flatMap(w=>Object.keys(((A.wk||{})[w]||{}).s||{})))].sort((a,b)=>SUBJS.indexOf(a)-SUBJS.indexOf(b));
+  const subRows=subs.map(su=>{ const vals=weeks.map(w=>pctOf((((A.wk||{})[w]||{}).s||{})[su])); const last2=[vals[6],vals[7]].filter(v=>v!=null), prev=vals.slice(0,6).filter(v=>v!=null);
+    const cur=last2.length?Math.round(last2.reduce((a,b)=>a+b)/last2.length):[...vals].reverse().find(v=>v!=null); const avg=prev.length?prev.reduce((a,b)=>a+b)/prev.length:null;
+    const tr=avg==null||cur==null?'':cur-avg>=5?' ↑':avg-cur>=5?' ↓':'';
+    return `<div class="srow"><span class="sn">${esc(su)}</span><span class="${pcol(cur)}">${spark(vals)}</span><b class="${pcol(cur)}">${cur==null?'–':cur+' %'}${tr}</b></div>` }).join('');
+  const w4=weeks.slice(4), sk=Object.entries(A.sk||{}).map(([id,x])=>{ const c=w4.reduce((a,w)=>{ const v=x.w[w]; return v?[a[0]+v[0],a[1]+v[1]]:a },[0,0]); return {id,...x,c,p:pctOf(c),tp:pctOf(x.t)} });
+  const cur=sk.filter(x=>x.c[0]>0).sort((a,b)=>a.p-b.p);
+  const old=sk.filter(x=>!x.c[0]&&x.t[0]>=5&&x.tp<70).sort((a,b)=>a.tp-b.tp).slice(0,3);
+  const ago=d=>{ const n=Math.round((Date.now()-new Date(d+'T12:00:00'))/(7*864e5)); return n<=1?'před týdnem':`před ${n} týdny` };
+  const skRow=x=>`<details class="skrow"><summary><span>${esc(x.n)}<br><span class="small mut">${esc(x.s)} · ${x.c[1]}/${x.c[0]} správně</span></span><b class="${pcol(x.p)}">${x.p} %</b></summary>${x.x&&x.x.length?xsHTML(x.x):'<p class="small mut">Bez zaznamenaných chyb.</p>'}</details>`;
+  return `<div class="kpis"><div class="kpi"><span>Školní úkoly</span><b>${ep?`${ep.d}/${ep.n}`:'–'}</b></div><div class="kpi"><span>Výzvy od rodičů</span><b>${chs.length?`${chd}/${chs.length}`:'–'}</b></div>
+<div class="kpi"><span>Úspěšnost</span><b class="${pcol(pctOf(tw))}">${tw[0]?pctOf(tw)+' %':'–'}</b></div><div class="kpi"><span>Čas učení</span><b>${Math.round(W.sec/60)} min</b></div></div>
+<p class="small mut" style="margin-top:4px">Tento týden · ${fmtWk(w0)}</p>
+<h3>Úspěšnost po předmětech · 8 týdnů</h3><div class="panel">${subRows||'<p class="mut small">Zatím málo dat.</p>'}</div>
+<h3>Kde chybuje · poslední 4 týdny</h3><div class="panel">${cur.length?cur.slice(0,8).map(skRow).join(''):'<p class="mut small">Za poslední 4 týdny nic neprocvičoval'+(p.g==='f'?'a':'')+'.</p>'}</div>
+${old.length?`<h3>Starší nedotažené</h3><div class="panel">${old.map(x=>`<div class="skrow old"><span>${esc(x.n)}<br><span class="small mut">${esc(x.s)} · naposledy ${ago(x.last)}</span></span><b class="bad">${x.tp} %</b></div><button class="mini" data-act="cpreq" data-t="${esc(`Připrav pro ${p.name} opakovací výzvu: ${x.s} – ${x.n} (úspěšnost ${x.tp} %).`)}">Zkopírovat žádost pro Clauda</button>`).join('')}</div>`:''}`;
+}
+function histHTML(k){
+  const A=kidAgg(k); if(!A||!A.wk||!Object.keys(A.wk).length) return '<h2>Týden po týdnu</h2><div class="panel"><p class="mut">Zatím žádná data.</p></div>';
+  const ws=Object.keys(A.wk).sort().reverse().slice(0,26);
+  return `<h2>Týden po týdnu</h2><div class="panel">${ws.map(w=>{ const W=A.wk[w], t=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+    return `<details class="skrow"><summary><span>${fmtWk(w)}<br><span class="small mut">${W.r} kol · ${Math.round(W.sec/60)} min</span></span><b class="${pcol(pctOf(t))}">${pctOf(t)??'–'} %</b></summary><table><tbody>${Object.entries(W.s).map(([su,v])=>`<tr><td>${esc(su)}</td><td class="n">${v[1]}/${v[0]}</td><td class="n ${pcol(pctOf(v))}">${pctOf(v)} %</td></tr>`).join('')}${Object.values(A.sk).filter(x=>x.w[w]).map(x=>`<tr><td class="small mut" colspan="2">· ${esc(x.n)}</td><td class="n small ${pcol(pctOf(x.w[w]))}">${pctOf(x.w[w])} %</td></tr>`).join('')}</tbody></table></details>` }).join('')}</div>`;
+}
 function coach(note,top){
   const p=ckProfile(), th=THEMES[p.theme]||THEMES.bike, cfg=Object.assign({thr:80,per:5,cap:30},CONF[cfgId(CK,'settings')]||{});
   const k=K?Object.assign(fresh(),K):null, t=today();
@@ -908,25 +990,18 @@ function coach(note,top){
   const mx=Math.max(1,...days.map(x=>x[1]));
   const words=k?Object.entries(k.stats.words).sort((a,b)=>b[1]-a[1]).slice(0,10):[];
   const mem=MEMS.filter(x=>x===CK).length;
-  show('coach', `<h1>Rodičovská zóna</h1><p class="mut">${mg('Přihlášen','Přihlášena')}: ${esc(ME?ME.name:'')}</p>${note?`<div class="fb ok">${esc(note)}</div>`:''}
-<div class="tabs">${KIDS.map(x=>`<button class="tab ${x.id===CK?'on':''}" data-act="ck" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="tab" data-act="addkid">+ Přidat dítě</button></div>
-${LOG.length?`<details class="panel"><summary><b>Aktivita rodičů</b></summary>${LOG.slice(0,10).map(l=>`<p class="small">${esc(new Date(l.d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))} · <b>${esc(l.who)}</b> · ${esc(l.what)}</p>`).join('')}</details>`:''}
-${coachChallenges()}
-<h2>Žádosti o minuty</h2>${REQ.filter(r=>r.type!=='ch').length?`<div class="list">${REQ.filter(r=>r.type!=='ch').map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
-<h2>${esc(p.name)} · ${th.short} · ${p.level}. třída</h2>
-<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
-${coachEtapy(p)}
+    const SEC={home:()=>`${todoHTML()}
+<h2>${esc(p.name)} · ${p.level}. třída</h2>
+${dashHTML(p,k)}`,ukoly:()=>`${coachEtapy(p)}
+${coachChallenges()}`,hist:()=>`${histHTML(k)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
 <h2>Poslední kola</h2><div class="panel">${k&&(k.hist||[]).length?`<table><tbody>${k.hist.slice(0,12).map(h=>`<tr><td><span class="small mut">${esc(new Date(h.d).toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><br>${esc(h.w)} – ${esc(h.t)}${h.n?` <span class="small mut">(${h.o}/${h.n} správně)</span>`:''}${(h.x||[]).length?`<details class="small"><summary>Chyby (${h.x.length})</summary>${xsHTML(h.x)}</details>`:''}</td><td class="n"><b>${esc(h.p)} %</b><br><span class="small mut">${Math.floor(h.s/60)}:${String(h.s%60).padStart(2,'0')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Historie kol se začne ukládat od této verze. Starší výsledky jsou v tabulkách níže.</p>'}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
+<details class="panel"><summary><b>Trénink vyjmenovaných slov – podrobně</b></summary>
 ${ordOf(p).filter(l=>OB[l]).map(tr=>`<h2>${esc(tname(tr,th))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Kol</th><th class="n">Nejlepší</th><th></th></tr></thead><tbody>${Object.keys(LV_EX).map(e=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${exn(e,th)}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td><td class="n">${s.plays?`<button class="mini" data-act="rst" data-scope="ex" data-t="${tr}" data-ex="${e}">Vynulovat</button>`:''}</td></tr>` }).join('')}</tbody></table>${k&&Object.keys(k.stats.ex).some(x=>x.startsWith(tr+':'))?`<div class="row"><button class="btn sec" data-act="rst" data-scope="trail" data-t="${tr}">Vynulovat celý ${p.theme==='dance'?'sál':'trail'}</button></div>`:''}</div>`).join('')}
 ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.ex['ALL:zavod'].plays} kol · nejlepší ${k.stats.ex['ALL:zavod'].best} %</p></div>`:''}
 <h2>Slova, ve kterých chybuje</h2><div class="panel">${words.length?`<table><tbody>${words.map(w=>`<tr><td>${esc(w[0])}</td><td class="n">${esc(w[1])}×</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Zatím žádné chyby.</p>'}</div>
-<h2>Pravidla odměn</h2><form id="fset" class="panel"><label for="s1">Minimální úspěšnost pro minuty (%)</label><input id="s1" type="number" min="50" max="100" value="${cfg.thr}">
-<label for="s2">Minut za úspěšné kolo (opakování = polovina)</label><input id="s2" type="number" min="1" max="30" value="${cfg.per}">
-<label for="s3">Denní strop minut</label><input id="s3" type="number" min="5" max="180" value="${cfg.cap}"><div class="row"><button class="btn">Uložit pravidla</button></div></form>
-<h2>Úvodní obrázek</h2><p class="mut small">Ukáže se při každém otevření aplikace.</p>${imgRow('welcome','Při otevření aplikace')}
-<h2>Odměny za ${p.theme==='dance'?'sály':'traily'}</h2><p class="mut small">Obrázek se ukáže po úspěšném ${p.theme==='dance'?'soutěžním kole v sále':'závodu na trailu'}. Ukládá se jen do vaší databáze, ne na GitHub.</p><div class="list">${[...LETTERS,'ALL'].map(x=>imgRow('reward_'+x,tname(x,th))).join('')}</div>
+</details>`,nast:()=>`<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
 <h2>Profil</h2><form id="fprof" class="panel"><label for="p1">Jméno</label><input id="p1" value="${esc(p.name)}" maxlength="30" required>
 <label for="p2">Oslovení (5. pád, např. Štěpáne, Aničko)</label><input id="p2" value="${esc(p.voc||p.name)}" maxlength="30">
 <label for="p3">Motiv</label><select id="p3"><option value="bike" ${p.theme==='bike'?'selected':''}>Bikepark (kola)</option><option value="dance" ${p.theme==='dance'?'selected':''}>Taneční studio</option></select>
@@ -935,9 +1010,22 @@ ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.
 <p class="small mut">Ostatní se pak odemykají v pořadí B, L, M, P, S, V, Z.</p>
 <label for="p5">Pohlaví (kvůli tvarům slov)</label><select id="p5"><option value="m" ${p.g!=='f'?'selected':''}>kluk</option><option value="f" ${p.g==='f'?'selected':''}>holka</option></select>
 <div class="row"><button class="btn">Uložit profil</button></div></form>
+<h2>Pravidla odměn</h2><form id="fset" class="panel"><label for="s1">Minimální úspěšnost pro minuty (%)</label><input id="s1" type="number" min="50" max="100" value="${cfg.thr}">
+<label for="s2">Minut za úspěšné kolo (opakování = polovina)</label><input id="s2" type="number" min="1" max="30" value="${cfg.per}">
+<label for="s3">Denní strop minut</label><input id="s3" type="number" min="5" max="180" value="${cfg.cap}"><div class="row"><button class="btn">Uložit pravidla</button></div></form>
 <h2>Telefon: ${esc(p.name)}</h2><div class="panel"><p>Spárovaná zařízení: <b>${mem}</b></p>${PAIR&&PAIR.kid===CK?`<p>Kód pro telefon (platí 15 minut):</p><div class="pair">${PAIR.code}</div>`:''}<div class="row"><button class="btn sec" data-act="paircode">Vygenerovat párovací kód</button></div></div>
 ${coachParents()}
-<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div><p class="note">Verze ${VER}</p>`, !top);
+<details class="panel"><summary><b>Obrázky (úvodní a odměny)</b></summary>
+<h2>Úvodní obrázek</h2><p class="mut small">Ukáže se při každém otevření aplikace.</p>${imgRow('welcome','Při otevření aplikace')}
+<h2>Odměny za ${p.theme==='dance'?'sály':'traily'}</h2><p class="mut small">Obrázek se ukáže po úspěšném ${p.theme==='dance'?'soutěžním kole v sále':'závodu na trailu'}. Ukládá se jen do vaší databáze, ne na GitHub.</p><div class="list">${[...LETTERS,'ALL'].map(x=>imgRow('reward_'+x,tname(x,th))).join('')}</div>
+</details>
+${LOG.length?`<details class="panel"><summary><b>Aktivita rodičů</b></summary>${LOG.slice(0,10).map(l=>`<p class="small">${esc(new Date(l.d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))} · <b>${esc(l.who)}</b> · ${esc(l.what)}</p>`).join('')}</details>`:''}
+<div class="row">${k?'<button class="btn sec" data-act="rst" data-scope="all">Vynulovat úplně vše</button>':''}<button class="btn sec" data-act="logout">Odhlásit</button></div><p class="note">Verze ${VER}</p>`};
+  REQMIN=()=>`<h3>Žádosti o minuty</h3>${REQ.filter(r=>r.type!=='ch').length?`<div class="list">${REQ.filter(r=>r.type!=='ch').map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}`;
+  show('coach', `<h1>Rodičovská zóna</h1><p class="mut">${mg('Přihlášen','Přihlášena')}: ${esc(ME?ME.name:'')}</p>${note?`<div class="fb ok">${esc(note)}</div>`:''}
+<div class="tabs">${KIDS.map(x=>`<button class="tab ${x.id===CK?'on':''}" data-act="ck" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}<button class="tab" data-act="addkid">+ Přidat dítě</button></div>
+${(SEC[CT]||SEC.home)()}
+${navHTML()}`, !top);
   if(note&&!top) toast(note);
 }
 function addKidView(){
@@ -1095,7 +1183,9 @@ document.addEventListener('click', e=>{
   else if(a==='etop') setEconf(b.dataset.e,'off',b.dataset.v==='1',b.dataset.t);
   else if(a==='chappr') chDecide(b.dataset.id,true);
   else if(a==='chrej') chDecide(b.dataset.id,false);
-  else if(a==='chpreset'){ const v=(window.VYZVY||[]).find(x=>x.id===b.dataset.id); if(!v||CHAL.some(c=>c.id===v.id)) return; const c={id:v.id,title:v.title,desc:v.desc,type:v.type||'once',days:v.days||1,quiz:v.quiz||[],kids:vKids(v).filter(k=>KIDS.some(x=>x.id===k)),min:+v.min||0,pts:+v.pts||0,to:v.to||'',st:{},by:ME?ME.uid:FAM}; if(!c.kids.length) return coach('Dítě pro tuto výzvu nenalezeno.'); saveChal([...CHAL,c],'Výzva zadána.'); logA(`${mg('zadal','zadala')} výzvu „${c.title}“`) }
+  else if(a==='ctab'){ CT=b.dataset.id; LS.set('ct',CT); coach(null,true); window.scrollTo(0,0) }
+  else if(a==='cpreq'){ const t=b.dataset.t; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Zkopírováno – vložte to do chatu s Claudem.')).catch(()=>prompt('Zkopírujte a pošlete Claudovi:',t)) }
+  else if(a==='chpreset'){ const v=(window.VYZVY||[]).find(x=>x.id===b.dataset.id); if(!v||CHAL.some(c=>c.id===v.id)) return; const c={id:v.id,title:v.title,desc:v.desc,subj:v.subj||'',skill:v.skill||'',type:v.type||'once',days:v.days||1,quiz:v.quiz||[],kids:vKids(v).filter(k=>KIDS.some(x=>x.id===k)),min:+v.min||0,pts:+v.pts||0,to:v.to||'',st:{},by:ME?ME.uid:FAM}; if(!c.kids.length) return coach('Dítě pro tuto výzvu nenalezeno.'); saveChal([...CHAL,c],'Výzva zadána.'); logA(`${mg('zadal','zadala')} výzvu „${c.title}“`) }
   else if(a==='chdel'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu smazat?'; b.classList.add('warn'); return } saveChal(CHAL.filter(c=>c.id!==b.dataset.id),'Challenge smazána.') }
   else if(a==='chnew') chNewView();
   else if(a==='bigrace'){ T='ALL'; start('zavod') }
