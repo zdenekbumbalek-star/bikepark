@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03j';
+const VER = '2026-12-03k';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -215,6 +215,8 @@ function drawQ(){
   else h+=`<div class="q">${esc(it.w)}</div><div class="choices three"><button class="btn" data-a="v">Vyjmenované slovo</button><button class="btn" data-a="p">Příbuzné slovo</button><button class="btn" data-a="j">Jiné slovo (píše se i)</button></div>`;
   $('#qa').innerHTML = h + '<div id="fb"></div>';
 }
+const ALAB={i:'i/í',y:'y/ý',v:'vyjmenované',p:'příbuzné',j:'jiné'};
+function rec(ok,q,a,r){ if(!R) return; (R.log=R.log||[]).push({ok,q:String(q).slice(0,140),a:String(a).slice(0,80),r:String(r).slice(0,80)}) }
 function answer(a,btn){
   if(!R||R.lock) return; const it=R.items[R.i];
   if(it.kind==='koren'&&a.startsWith('r:')){
@@ -225,13 +227,13 @@ function answer(a,btn){
     return;
   }
   R.lock=true; let ok,right,txt;
-  if(it.kind==='quiz'){ right='o:'+it.right; ok=a===right; txt=it.why }
-  else if(it.kind==='koren'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right&&R.rootOk; $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why; document.querySelectorAll('#k2 [data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a===right) b.classList.add('right') }); if(a!==right) btn.classList.add('wrong'); R.rootOk=false;
+  if(it.kind==='quiz'){ right='o:'+it.right; ok=a===right; txt=it.why; let sv=it.svg?it.svg.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''; if(/^[\d +]+( \?| \d+)$/.test(sv)){ const t=sv.split(' '); if(t[t.length-1]==='?') t.pop(); else t.splice(t.length-1,0,'='); sv=t.join(' ') } else sv=''; rec(ok,(sv?sv+' · ':'')+it.q,it.opts[+a.slice(2)],it.opts[it.right]) }
+  else if(it.kind==='koren'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right&&R.rootOk; rec(ok,it.pre+'_'+it.post,(R.rootOk?'':'kořen špatně, ')+ALAB[a],it.root+', '+it.c); $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why; document.querySelectorAll('#k2 [data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a===right) b.classList.add('right') }); if(a!==right) btn.classList.add('wrong'); R.rootOk=false;
     hit(ok, it.key, (R.i+1)/total());
     $('#fb').innerHTML = ok ? `<div class="fb ok">${TH.ok} ${esc(txt)}</div>` : `<div class="fb no">${TH.no} ${esc(txt)}<br><button class="btn sec" data-act="next">${TH.next}</button></div>`;
     if(ok) setTimeout(next,1300); return; }
-  else if(it.kind==='gap'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right; $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why }
-  else { right=it.t; ok=a===right; txt=reason(it) }
+  else if(it.kind==='gap'){ right='yý'.includes(it.c)?'y':'i'; ok=a===right; rec(ok,it.pre+'_'+it.post,ALAB[a],it.c); $('#qq').innerHTML=`${esc(it.pre)}<b class="fill">${esc(it.c)}</b>${esc(it.post)}`; txt=it.why }
+  else { right=it.t; ok=a===right; txt=reason(it); rec(ok,it.w,ALAB[a],ALAB[right]) }
   document.querySelectorAll('[data-a]').forEach(b=>{ b.disabled=true; if(b.dataset.a===right) b.classList.add('right') });
   if(!ok) btn.classList.add('wrong');
   hit(ok, it.kind==='gap'?it.key:it.kind==='quiz'?null:it.w, (R.i+1)/total());
@@ -249,6 +251,7 @@ function flipCard(i){
   if(a.id===b.id){ R.open.forEach(k=>R.done.add(k)); R.open=[]; hit(true,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.lock=false; R.done.size===R.pairs*2?finish():drawServis() },500) }
   else { R.miss++; hit(false,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.open=[]; R.lock=false; drawServis() },1100) }
 }
+const xsHTML = xs => `<ul class="xs">${xs.map(x=>`<li>${esc(x.q)}<br><span class="no">✗ ${esc(x.a)}</span> · <span class="ok">✓ ${esc(x.r)}</span></li>`).join('')}</ul>`;
 function finish(){
   dayCheck(); const t=today(), ex=R.ex, key=R.key||T+':'+ex, sec=Math.round((Date.now()-R.start)/1000);
   const pct = ex==='servis' ? Math.max(0,100-Math.max(0,R.miss-4)*8) : Math.round(R.ok/R.items.length*100);
@@ -260,13 +263,14 @@ function finish(){
   else if(pct>=CFG.thr&&R.low){ const a=S.earned.arch||0; earned=Math.max(0,Math.min(1,5-a,CFG.cap-S.earned.min)); S.earned.arch=a+earned; S.earned.min+=earned; S.bank+=earned; S.pts+=20 }
   else if(pct>=CFG.thr){ const base=S.earned.done[key]?Math.ceil(CFG.per/2):CFG.per; earned=Math.max(0,Math.min(base,CFG.cap-S.earned.min)); capped=earned<base; S.earned.min+=earned; S.earned.done[key]=1; S.bank+=earned; S.pts+=20 }
   if(R.onDone) R.onDone(pct);
-  S.hist=[{d:new Date().toISOString(),w:R.where||tname(T),t:R.title||exn(ex),p:pct,s:sec},...(S.hist||[])].slice(0,40);
+  const LG=R.log||[], xs=LG.filter(x=>!x.ok).slice(0,15).map(({q,a,r})=>({q,a,r}));
+  S.hist=[{d:new Date().toISOString(),w:R.where||tname(T),t:R.title||exn(ex),p:pct,s:sec,k:key,...(LG.length?{n:LG.length,o:LG.filter(x=>x.ok).length,x:xs}:{})},...(S.hist||[])].slice(0,40);
   LS.set('state', JSON.stringify(S)); push(); chips();
   const wr=[...new Set(R.wrong)];
   show('result', `<h1>${pct>=CFG.thr?TH.win:TH.lose}</h1>${strip(1)}
 <div class="panel"><div class="big-res">${pct} %</div><p>${esc(R.title||exn(ex))} · ${Math.floor(sec/60)} min ${sec%60} s ${medal(pct)}</p>
 <p>${earned?`${gv('Vydělal','Vydělala')} sis <b class="fill">${earned} min</b> ${TH.unit}.`:pct>=CFG.thr?'':`Na minuty potřebuješ aspoň ${CFG.thr} %.`}${capped?' Dnešní strop minut je vyčerpaný.':''}</p>
-${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', ')}</p>`:''}</div>
+${wr.length?`<p class="small mut">Na tyhle si dej pozor: ${wr.map(esc).join(', ')}</p>`:''}${!wr.length&&xs.length?`<details class="small"><summary>Kde jsi ${gv('chyboval','chybovala')} (${xs.length})</summary>${xsHTML(xs)}</details>`:''}</div>
 <div class="row">${R.again||`<button class="btn" data-act="play" data-ex="${ex}">${TH.again}</button>`}${R.backBtn||(T==='ALL'?`<button class="btn sec" data-act="training">${TH.map}</button>`:`<button class="btn sec" data-act="trail">${TH.back}</button>`)}</div>`);
   R=null; if(pct>=CFG.thr) setTimeout(()=>{ anim('flip'); trick(TH.fin) },300);
 }
@@ -695,12 +699,18 @@ async function setEconf(eid,field,val,tid){
   try{ await setDoc(doc(db,'families',FAM,'config',id),c); CONF[id]=c; if(field!=='off') logA(field==='pub'?`${val?mg('zveřejnil','zveřejnila'):mg('skryl','skryla')} etapu ${eid} – ${ckName(CK)}`:`${val?mg('potvrdil','potvrdila'):mg('zrušil','zrušila')} pracovní list ${eid} – ${ckName(CK)}`); coach(field==='pub'?(val?'Etapa zveřejněna.':'Etapa skryta.'):field==='list'?(val?'Pracovní list potvrzen.':'Potvrzení zrušeno.'):'Uloženo.') }
   catch(e){ coach('Uložení se nepovedlo: '+e.code) }
 }
+function chResHTML(c){
+  if(c.type!=='quiz'||!K||!(c.kids||[]).includes(CK)) return '';
+  const st=(K.stats&&K.stats.ex||{})['CH:'+c.id]; if(!st) return `<p class="small mut">${esc(ckName(CK))} zatím nezkoušel${(KIDS.find(x=>x.id===CK)||{}).g==='f'?'a':''}.</p>`;
+  const hs=(K.hist||[]).filter(h=>h.k==='CH:'+c.id), l=hs[0];
+  return `<p class="small"><b>${esc(ckName(CK))}:</b> nejlepší ${st.best} % · pokusů ${st.plays}${l?` · poslední ${l.p} %${l.n?` (${l.o}/${l.n})`:''}`:''}</p>${l&&(l.x||[]).length?`<details class="small"><summary>Chyby v posledním pokusu (${l.x.length})</summary>${xsHTML(l.x)}</details>`:l&&l.n?'<p class="small">Poslední pokus bez chyby ✓</p>':l?'<p class="small mut">Podrobnosti chyb se ukládají od dalšího pokusu.</p>':''}`;
+}
 function coachChallenges(){
   const pend=REQ.filter(r=>r.type==='ch'), act=CHAL.filter(c=>!c.to||c.to>=dstr(new Date(Date.now()-7*864e5)));
   const stTxt=(c,k)=>{ const s=(c.st||{})[k], by=(c.stBy||{})[k]; return s==='ok'?`splněno ✓${by?` (${by})`:''}`:s==='no'?'neuznáno':REQ.some(r=>r.type==='ch'&&r.ch===c.id&&r.kid===k)?'čeká na vás':'—' };
   return `<h2>Výzvy od rodičů</h2>
 ${pend.map(r=>`<div class="panel reward"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění:<br><span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
-${act.length?`<div class="list">${act.map(c=>`<div class="panel"><b>${esc(c.title)}</b> <span class="small mut">${{once:'jednorázová',daily:`${c.days||1}× denně`,quiz:'kvíz'}[c.type]||''} · ${+c.min||0} min${c.to?` · do ${fmtD(c.to)}`:''}</span><p class="small">${(c.kids||[]).map(k=>`${esc(ckName(k))}: ${stTxt(c,k)}`).join(' · ')}</p><button class="mini" data-act="chdel" data-id="${esc(c.id)}">Smazat</button></div>`).join('')}</div>`:'<p class="mut">Žádná aktivní challenge.</p>'}
+${act.length?`<div class="list">${act.map(c=>`<div class="panel"><b>${esc(c.title)}</b> <span class="small mut">${{once:'jednorázová',daily:`${c.days||1}× denně`,quiz:'kvíz'}[c.type]||''} · ${+c.min||0} min${c.to?` · do ${fmtD(c.to)}`:''}</span><p class="small">${(c.kids||[]).map(k=>`${esc(ckName(k))}: ${stTxt(c,k)}`).join(' · ')}</p>${chResHTML(c)}<button class="mini" data-act="chdel" data-id="${esc(c.id)}">Smazat</button></div>`).join('')}</div>`:'<p class="mut">Žádná aktivní challenge.</p>'}
 ${(window.VYZVY||[]).filter(v=>!CHAL.some(c=>c.id===v.id)&&vKids(v).length&&(!v.to||v.to>=dstr(new Date()))).map(v=>`<div class="panel"><span class="small mut">Připravená výzva · ${esc(vKids(v).map(ckName).join(', '))}</span><br><b>${esc(v.title)}</b> <span class="small mut">${+v.min||0} min · ${+v.pts||0} bodů${v.to?` · do ${fmtD(v.to)}`:''}</span><p class="small pdesc">${esc(v.desc)}</p><button class="btn" data-act="chpreset" data-id="${esc(v.id)}">Zadat výzvu</button></div>`).join('')}
 <div class="row"><button class="btn sec" data-act="chnew">+ Nová challenge</button></div>`;
 }
@@ -907,7 +917,7 @@ ${coachChallenges()}
 <p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
 ${coachEtapy(p)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
-<h2>Poslední kola</h2><div class="panel">${k&&(k.hist||[]).length?`<table><tbody>${k.hist.slice(0,12).map(h=>`<tr><td><span class="small mut">${esc(new Date(h.d).toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><br>${esc(h.w)} – ${esc(h.t)}</td><td class="n"><b>${esc(h.p)} %</b><br><span class="small mut">${Math.floor(h.s/60)}:${String(h.s%60).padStart(2,'0')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Historie kol se začne ukládat od této verze. Starší výsledky jsou v tabulkách níže.</p>'}</div>
+<h2>Poslední kola</h2><div class="panel">${k&&(k.hist||[]).length?`<table><tbody>${k.hist.slice(0,12).map(h=>`<tr><td><span class="small mut">${esc(new Date(h.d).toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><br>${esc(h.w)} – ${esc(h.t)}${h.n?` <span class="small mut">(${h.o}/${h.n} správně)</span>`:''}${(h.x||[]).length?`<details class="small"><summary>Chyby (${h.x.length})</summary>${xsHTML(h.x)}</details>`:''}</td><td class="n"><b>${esc(h.p)} %</b><br><span class="small mut">${Math.floor(h.s/60)}:${String(h.s%60).padStart(2,'0')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Historie kol se začne ukládat od této verze. Starší výsledky jsou v tabulkách níže.</p>'}</div>
 <h2>Posledních 7 dní (minuty tréninku)</h2><div class="panel">${days.map(x=>`<div class="brow"><span>${x[0]}</span><div class="bar"><i style="width:${x[1]/mx*100}%"></i></div><span>${x[1]} min</span></div>`).join('')}</div>
 ${ordOf(p).filter(l=>OB[l]).map(tr=>`<h2>${esc(tname(tr,th))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Kol</th><th class="n">Nejlepší</th><th></th></tr></thead><tbody>${Object.keys(LV_EX).map(e=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${exn(e,th)}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td><td class="n">${s.plays?`<button class="mini" data-act="rst" data-scope="ex" data-t="${tr}" data-ex="${e}">Vynulovat</button>`:''}</td></tr>` }).join('')}</tbody></table>${k&&Object.keys(k.stats.ex).some(x=>x.startsWith(tr+':'))?`<div class="row"><button class="btn sec" data-act="rst" data-scope="trail" data-t="${tr}">Vynulovat celý ${p.theme==='dance'?'sál':'trail'}</button></div>`:''}</div>`).join('')}
 ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.ex['ALL:zavod'].plays} kol · nejlepší ${k.stats.ex['ALL:zavod'].best} %</p></div>`:''}
