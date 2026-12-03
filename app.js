@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03p';
+const VER = '2026-12-03q';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -999,10 +999,23 @@ function dashHTML(p,k){
 <h3>Kde chybuje · poslední 4 týdny</h3><div class="panel">${cur.length?cur.slice(0,8).map(skRow).join(''):'<p class="mut small">Za poslední 4 týdny nic neprocvičoval'+(p.g==='f'?'a':'')+'.</p>'}</div>
 ${old.length?`<h3>Starší nedotažené</h3><div class="panel">${old.map(x=>`<div class="skrow old"><span>${esc(x.n)}<br><span class="small mut">${esc(x.s)} · naposledy ${ago(x.last)}</span></span><b class="bad">${x.tp} %</b></div><button class="mini" data-act="cpreq" data-t="${esc(`Připrav pro ${p.name} opakovací výzvu: ${x.s} – ${x.n} (úspěšnost ${x.tp} %).`)}">Zkopírovat žádost pro Clauda</button>`).join('')}</div>`:''}`;
 }
+function subjChart(A,su,weeks){
+  const W=330,H=120,top=14,bot=22,ch=H-top-bot,bw=W/weeks.length, thr=80;
+  const vals=weeks.map(w=>{ const v=((((A.wk||{})[w]||{}).s||{})[su]); return v&&v[0]?{p:pctOf(v),n:v[0]}:null });
+  const y=p=>top+ch-(p/100)*ch;
+  const bars=vals.map((v,i)=>{ const x=i*bw+bw*.18, w=bw*.64, lab=new Date(weeks[i]+'T12:00:00'), dl=`${lab.getDate()}.${lab.getMonth()+1}.`;
+    return `${v?`<rect x="${x}" y="${y(v.p)}" width="${w}" height="${top+ch-y(v.p)}" rx="3" class="b-${pcol(v.p)}"><title>${dl}: ${v.p} % (${v.n} otázek)</title></rect><text x="${x+w/2}" y="${y(v.p)-3}" class="cv">${v.p}</text>`:`<text x="${x+w/2}" y="${top+ch-3}" class="cv mutt">–</text>`}${i%2===weeks.length%2?'':`<text x="${x+w/2}" y="${H-6}" class="cx">${dl}</text>`}` }).join('');
+  const vv=vals.filter(Boolean), last=vv.length?vv[vv.length-1].p:null, avg=vv.length?Math.round(vv.reduce((a,b)=>a+b.p,0)/vv.length):null;
+  return `<div class="panel chart"><div class="chead"><b>${esc(su)}</b><span class="small mut">průměr ${avg??'–'} %${last!=null?` · poslední <b class="${pcol(last)}">${last} %</b>`:''}</span></div>
+<svg viewBox="0 0 ${W} ${H}" class="cbars" role="img" aria-label="${esc(su)} – úspěšnost po týdnech"><line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" class="cthr"/><text x="0" y="${y(thr)-3}" class="cx" style="text-anchor:start">${thr} %</text><line x1="0" x2="${W}" y1="${top+ch}" y2="${top+ch}" class="cax"/>${bars}</svg></div>`;
+}
 function histHTML(k){
   const A=kidAgg(k); if(!A||!A.wk||!Object.keys(A.wk).length) return '<h2>Týden po týdnu</h2><div class="panel"><p class="mut">Zatím žádná data.</p></div>';
+  const w0=wkId(new Date()), weeks=[...Array(12)].map((_,i)=>wkAdd(w0,i-11));
+  const subs=[...new Set(weeks.flatMap(w=>Object.keys(((A.wk||{})[w]||{}).s||{})))].sort((a,b)=>SUBJS.indexOf(a)-SUBJS.indexOf(b));
+  const charts=subs.length?`<h2>Předměty po týdnech</h2><p class="small mut">Úspěšnost v % za posledních 12 týdnů. Čárkovaná čára je hranice pro minuty.</p>${subs.map(su=>subjChart(A,su,weeks)).join('')}`:'';
   const ws=Object.keys(A.wk).sort().reverse().slice(0,26);
-  return `<h2>Týden po týdnu</h2><div class="panel">${ws.map(w=>{ const W=A.wk[w], t=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+  return `${charts}<h2>Týden po týdnu</h2><div class="panel">${ws.map(w=>{ const W=A.wk[w], t=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
     return `<details class="skrow"><summary><span>${fmtWk(w)}<br><span class="small mut">${W.r} kol · ${Math.round(W.sec/60)} min</span></span><b class="${pcol(pctOf(t))}">${pctOf(t)??'–'} %</b></summary><table><tbody>${Object.entries(W.s).map(([su,v])=>`<tr><td>${esc(su)}</td><td class="n">${v[1]}/${v[0]}</td><td class="n ${pcol(pctOf(v))}">${pctOf(v)} %</td></tr>`).join('')}${Object.values(A.sk).filter(x=>x.w[w]).map(x=>`<tr><td class="small mut" colspan="2">· ${esc(x.n)}</td><td class="n small ${pcol(pctOf(x.w[w]))}">${pctOf(x.w[w])} %</td></tr>`).join('')}</tbody></table></details>` }).join('')}</div>`;
 }
 function coach(note,top){
