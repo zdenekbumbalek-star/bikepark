@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03c';
+const VER = '2026-12-03d';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -629,7 +629,8 @@ function kidChallenges(){
     else if(c.type==='daily') act=`<p class="small">Splněno ${days}/${c.days||1} dní</p><div class="row" style="margin:0">${days>=(c.days||1)?`<button class="btn" data-act="chdone" data-id="${esc(c.id)}">Hotovo!</button>`:`<button class="btn" data-act="chday" data-id="${esc(c.id)}" ${tick?'disabled':''}>${tick?'Dnes splněno ✓':'Dnes splněno'}</button>`}</div>`;
     else if(c.type==='quiz') act=`<div class="row" style="margin:0"><button class="btn" data-act="chquiz" data-id="${esc(c.id)}">Spustit kvíz</button></div>`;
     else act=`<div class="row" style="margin:0"><button class="btn" data-act="chdone" data-id="${esc(c.id)}">Hotovo!</button></div>`;
-    return `<div class="panel chal"><span class="small mut">${esc(chLabel(c))}</span><br><b>${esc(c.title)}</b>${(c.kids||[]).length>1?' <span class="small mut">(společná)</span>':''}<p>${esc(c.desc||'')}</p><p class="small mut">Odměna: ${+c.min||0} min${+c.pts?` + ${+c.pts} bodů`:''}${c.to?` · do ${fmtD(c.to)}`:''}</p>${st==='no'?'<p class="small">Rodiče to zatím neuznali – zkus to znovu.</p>':''}${act}</div>`;
+    const gi=imgOf('mat');
+    return `<div class="panel chal">${gi?`<div class="chimg" style="background-image:url('${gi}')"></div>`:''}<span class="small mut">${esc(chLabel(c))}</span><br><b>${esc(c.title)}</b>${(c.kids||[]).length>1?' <span class="small mut">(společná)</span>':''}<p>${esc(c.desc||'')}</p><p class="small mut">Odměna: ${+c.min||0} min${+c.pts?` + ${+c.pts} bodů`:''}${c.to?` · do ${fmtD(c.to)}`:''}</p>${st==='no'?'<p class="small">Rodiče to zatím neuznali – zkus to znovu.</p>':''}${act}</div>`;
   }).join('')}</div>`;
 }
 async function chDone(id,silent){
