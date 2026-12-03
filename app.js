@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-02n';
+const VER = '2026-12-03a';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -46,7 +46,7 @@ const THEMES = {
 };
 /* ilustrace: img/<motiv>-<klíč>.webp */
 const IMGS = {bike:['home','cj','mat','cteni','trenink','garaz'], dance:['home','mat','cteni','trenink','satnik']};
-const SUBJ = {'Čeština':'cj','Matematika':'mat','Čtení':'cteni'};
+const SUBJ = {'Čeština':'cj','Matematika':'mat','Čtení':'cteni','Člověk a svět':'cteni'};
 const imgOf = (key,theme=P.theme) => { const k=key==='garage'?(theme==='dance'?'satnik':'garaz'):key; return (IMGS[theme]||[]).includes(k)?`img/${theme}-${k}.webp`:'' };
 const DEF_KID = {id:'state',name:'Štěpán',voc:'Štěpáne',theme:'bike',level:4,g:'m'};
 const kidTitle = p => p.theme==='dance' ? `Taneční studio – ${p.name}` : (p.id==='state' ? 'Štěpánův bikepark' : `Bikepark – ${p.name}`);
