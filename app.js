@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03v';
+const VER = '2026-12-03w';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -250,7 +250,7 @@ function flipCard(i){
   R.open.push(i); drawServis(); if(R.open.length<2) return;
   R.lock=true; const [a,b]=R.open.map(k=>R.cards[k]);
   if(a.id===b.id){ R.open.forEach(k=>R.done.add(k)); R.open=[]; hit(true,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.lock=false; R.done.size===R.pairs*2?finish():drawServis() },500) }
-  else { R.miss++; hit(false,null,R.done.size/(R.pairs*2)); setTimeout(()=>{ R.open=[]; R.lock=false; drawServis() },1100) }
+  else { R.miss++; setTimeout(()=>{ R.open=[]; R.lock=false; drawServis() },1100) }
 }
 /* ---------- dlouhodobé statistiky: týdny a dovednosti ---------- */
 const SUBJS=['Čeština','Matematika','Čtení','Člověk a svět','Angličtina','Výzvy od rodičů'];
@@ -275,7 +275,8 @@ function histSkill(h){
 }
 function aggFromHist(st){
   if(st.agg) return st; st.wk={}; st.sk={};
-  for(const h of [...(st.hist||[])].reverse()){ const sk=histSkill(h), cnt=h.n||10, ok=h.n?h.o:Math.round((h.p||0)/10); aggAdd(st,{d:h.d,s:sk.s,n:sk.n,cnt,ok,sec:h.s,x:h.x}) }
+  const MEM=Object.values(THEMES).map(t=>t.ex.servis[0]);
+  for(const h of [...(st.hist||[])].reverse()){ const sk=histSkill(h), mem=!h.n&&MEM.includes(h.t), cnt=mem?0:(h.n||10), ok=mem?0:(h.n?h.o:Math.round((h.p||0)/10)); aggAdd(st,{d:h.d,s:sk.s,n:sk.n,cnt,ok,sec:h.s,x:h.x}) }
   st.agg=1; return st;
 }
 function roundSkill(){
@@ -285,7 +286,7 @@ function roundSkill(){
 const xsHTML = xs => `<ul class="xs">${xs.map(x=>`<li>${esc(x.q)}<br><span class="no">✗ ${esc(x.a)}</span> · <span class="ok">✓ ${esc(x.r)}</span></li>`).join('')}</ul>`;
 function finish(){
   dayCheck(); const t=today(), ex=R.ex, key=R.key||T+':'+ex, sec=Math.round((Date.now()-R.start)/1000);
-  const pct = ex==='servis' ? Math.max(0,100-Math.max(0,R.miss-4)*8) : Math.round(R.ok/R.items.length*100);
+  const pct = ex==='servis' ? Math.max(0,100-Math.max(0,R.miss-2*R.pairs)*4) : Math.round(R.ok/R.items.length*100);
   const st=S.stats.ex[key]||{plays:0,best:0}; st.plays++; st.best=Math.max(st.best,pct); st.last=t; S.stats.ex[key]=st;
   S.days[t].sec+=sec; S.days[t].rounds++;
   if(S.streak.last!==t){ S.streak.n = S.streak.last===yday() ? S.streak.n+1 : 1; S.streak.last=t }
@@ -295,7 +296,7 @@ function finish(){
   else if(pct>=CFG.thr){ const base=S.earned.done[key]?Math.ceil(CFG.per/2):CFG.per; earned=Math.max(0,Math.min(base,CFG.cap-S.earned.min)); capped=earned<base; S.earned.min+=earned; S.earned.done[key]=1; S.bank+=earned; S.pts+=20 }
   if(R.onDone) R.onDone(pct);
   const LG=R.log||[], xs=LG.filter(x=>!x.ok).slice(0,15).map(({q,a,r})=>({q,a,r}));
-  aggFromHist(S); { const sk=roundSkill(); aggAdd(S,{d:new Date().toISOString(),s:sk.s,n:sk.n,cnt:LG.length||10,ok:LG.length?LG.filter(x=>x.ok).length:Math.round(pct/10),sec,x:xs}) }
+  aggFromHist(S); { const sk=roundSkill(), mem=ex==='servis'; aggAdd(S,{d:new Date().toISOString(),s:sk.s,n:sk.n,cnt:mem?0:(LG.length||10),ok:mem?0:(LG.length?LG.filter(x=>x.ok).length:Math.round(pct/10)),sec,x:xs}) }
   S.hist=[{d:new Date().toISOString(),w:R.where||tname(T),t:R.title||exn(ex),p:pct,s:sec,k:key,...(LG.length?{n:LG.length,o:LG.filter(x=>x.ok).length,x:xs}:{})},...(S.hist||[])].slice(0,40);
   LS.set('state', JSON.stringify(S)); push(); chips();
   const wr=[...new Set(R.wrong)];
