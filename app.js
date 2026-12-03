@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03b';
+const VER = '2026-12-03c';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -633,7 +633,7 @@ function kidChallenges(){
   }).join('')}</div>`;
 }
 async function chDone(id,silent){
-  if(DEMO) return;
+  if(DEMO){ if(!silent){ msg=`<div class="fb ok">V ukázce se splnění rodičům neposílá.</div>`; home() } return }
   const c=CHAL.find(x=>x.id===id); if(!c) return;
   try{ await addDoc(collection(db,'families',FAM,'req'),{type:'ch',ch:id,title:c.title,kid:KID,d:new Date().toISOString(),ok:false}); PENDCH=[...PENDCH,id]; if(!silent){ msg=`<div class="fb ok">Hotovo! Rodiče to teď zkontrolují a schválí.</div>`; home() } }
   catch(e){ if(!silent){ msg=`<div class="fb no">Nepodařilo se odeslat. Zkontroluj internet.</div>`; home() } }
@@ -1007,6 +1007,7 @@ function demoStart(){
   setProfile(DEMO==='dance'?{id:'demo',name:'Ukázka',voc:'tanečnice',theme:'dance',level:lv==='4'?4:3,g:'f',order:['Z']}:{...DEF_KID,id:'demo',level:lv==='3'?3:4});
   document.title='Ukázka – '+kidTitle(P);
   try{ const loc=LS.get('state'); if(loc) S=Object.assign(fresh(),JSON.parse(loc)) }catch(e){}
+  CHAL=(window.VYZVY||[]).filter(v=>DEMO==='dance'?!(v.kids||[]).includes('state'):(v.kids||[]).includes('state')).map(v=>Object.assign({st:{}},v,{kids:['demo']}));
   loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
   const bar=document.createElement('div'); bar.className='demobar';
   bar.innerHTML='Ukázka – výsledky se nikam neukládají <button class="mini" id="demoReset">Začít znovu</button>';
