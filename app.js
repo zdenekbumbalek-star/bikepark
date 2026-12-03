@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03i';
+const VER = '2026-12-03j';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -141,35 +141,46 @@ function content(t){
   return {slova, vety, chytaky: t==='ALL'?[]:(OB[t].chytaky||[])};
 }
 
+/* ---------- lišta postupu ve hře: svět se posouvá, jezdec/tanečnice skáče přes překážky a sbírá mince/hvězdy ---------- */
+const SEG=150, RX=86;
+function stripN(){ try{ return R&&R.items?(R.ex==='servis'?R.pairs:R.items.length):10 }catch(e){ return 10 } }
 function strip(p){
-  const fr=col(TH.frames,S.gar.f), he=col(TH.helms,S.gar.h), x=10+p*330;
-  if(P.theme==='dance') return `<div class="strip"><svg viewBox="0 0 400 120" role="img" aria-label="Tanečnice na jevišti">
-<defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c2" stop-opacity=".55"/><stop offset="1" stop-color="#fff7c2" stop-opacity="0"/></linearGradient></defs>
-<rect width="400" height="120" fill="#2a1240"/><path d="M120 0L80 96H170Z" fill="url(#sp)"/><path d="M290 0L250 96H340Z" fill="url(#sp)"/>
-<path d="M0 0H36Q26 46 34 96H0Z" fill="#9f1239"/><path d="M400 0H364Q374 46 366 96H400Z" fill="#9f1239"/><path d="M0 0H400V9Q390 16 380 9Q370 16 360 9H40Q30 16 20 9Q10 16 0 9Z" fill="#be123c"/>
-<rect y="96" width="400" height="24" fill="#8a5a2b"/>${[...Array(11)].map((_,i)=>`<path d="M${i*40} 96L${i*40-12} 120" stroke="#6b4320" stroke-width="1.5"/>`).join('')}
-<path d="M386 52l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd23f"/>
-<g id="rider" style="transform:translate(${x}px,86px)"><g id="rb">
-<path d="M11-4L9 9M15-4L17 9" stroke="#f1c7a0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="8" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/><ellipse cx="18" cy="9.5" rx="2.6" ry="1.4" fill="${fr}"/>
-<path d="M2-2L13-19L24-2Z" fill="${fr}"/><path d="M10-18L16-18L15-27L11-27Z" fill="${fr}"/>
-<path d="M11-25L2-33M15-25L24-33" stroke="#f1c7a0" stroke-width="2.2" stroke-linecap="round"/>
-<circle cx="13" cy="-31.5" r="4.5" fill="#f1c7a0"/><path d="M8.5-32.5a4.5 4.5 0 0 1 9 0z" fill="#5b3a1e"/><circle cx="13" cy="-38" r="3" fill="#5b3a1e"/>
-<path d="M8.5-39.5L13-38L8.5-36ZM17.5-39.5L13-38L17.5-36Z" fill="${he}"/>
-</g></g></svg><div class="trick" id="trick"></div></div>`;
-  return `<div class="strip"><svg viewBox="0 0 400 120" role="img" aria-label="Jezdec na trati">
-<g fill="#1d4a2c">${[28,92,150,236,296,356].map((x,i)=>`<path d="M${x} ${58+i%2*8}l15 38h-30z"/><path d="M${x} ${44+i%2*8}l11 28h-22z"/>`).join('')}</g>
-<path d="M0 96H60Q95 96 110 74V96H170Q205 96 220 74V96H280Q315 96 330 74V96H400V120H0Z" fill="#b8692b"/>
-<path d="M0 96H60Q95 96 110 74M110 96H170Q205 96 220 74M220 96H280Q315 96 330 74M330 96H400" stroke="#e8a86e" stroke-width="2" fill="none"/>
-<g transform="translate(378 60)"><rect width="2" height="36" fill="#eee"/><path d="M2 0h16v10H2z" fill="#111"/><path d="M2 0h4v5H2zM10 0h4v5h-4zM6 5h4v5H6zM14 5h4v5h-4z" fill="#fff"/></g>
-<g id="rider" style="transform:translate(${x}px,86px)"><g id="rb">
-<circle r="9" fill="none" stroke="#111" stroke-width="3"/><circle cx="26" r="9" fill="none" stroke="#111" stroke-width="3"/>
-<path d="M0 0L9-13L23-13L26 0M9-13L12 0L0 0M23-13L22-18L18-19" stroke="${fr}" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M9-15L15-8L12 0" stroke="#2b2b2b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-<path d="M8-14L10-27L19-19" stroke="#2b2b2b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="12" cy="-32" r="5" fill="#f1c7a0"/><path d="M6.5-33a5.5 5.5 0 0 1 11 0z" fill="${he}"/><path d="M17-34l4 1" stroke="${he}" stroke-width="2" stroke-linecap="round"/>
-</g></g></svg><div class="trick" id="trick"></div></div>`;
+  const N=stripN(), dance=P.theme==='dance', k=Math.round(p*N), W=RX+N*SEG+420, G=128, im=imgOf('trenink');
+  const cx=i=>RX+i*SEG+SEG*.55;
+  let obs='', coins='';
+  for(let i=0;i<N;i++){ const x=cx(i);
+    if(dance){ obs+=`<path d="M${x-26} 0L${x+26} 0L${x+46} ${G}L${x-46} ${G}Z" fill="url(#spot)"/><ellipse cx="${x}" cy="${G+4}" rx="40" ry="7" fill="#fff3b0" opacity=".45"/><path d="M${x-14} ${G}h28" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
+      coins+=`<g class="coin" data-i="${i}" style="transform-origin:${x}px 86px"><path d="M${x} 72l4.4 9 9.9 1.4-7.2 7 1.7 9.9-8.8-4.7-8.8 4.7 1.7-9.9-7.2-7 9.9-1.4z" fill="#ffd23f" stroke="#b7791f" stroke-width="1.5"/></g>` }
+    else { obs+=`<path d="M${x-52} ${G}Q${x-18} ${G} ${x-8} ${G-24}H${x+20}Q${x+38} ${G-10} ${x+64} ${G}Z" fill="#a85b24"/><path d="M${x-52} ${G}Q${x-18} ${G} ${x-8} ${G-24}H${x+20}Q${x+38} ${G-10} ${x+64} ${G}" fill="none" stroke="#e8a86e" stroke-width="3"/><path d="M${x-6} ${G-22}v22M${x+18} ${G-22}v22" stroke="#7a3f16" stroke-width="2" opacity=".5"/>`;
+      coins+=`<g class="coin" data-i="${i}" style="transform-origin:${x+6}px 74px"><circle cx="${x+6}" cy="74" r="9" fill="#ffd23f" stroke="#b7791f" stroke-width="2.5"/><path d="M${x+6} 68v12" stroke="#b7791f" stroke-width="2.5" stroke-linecap="round"/></g>` }
+  }
+  const fx=RX+N*SEG+60;
+  const fin=dance?`<g transform="translate(${fx} ${G})"><path d="M0 -70h70v70H0z" fill="#7a1035"/><path d="M0 -70Q14 -35 4 0H0zM70 -70Q56 -35 66 0h4z" fill="#be123c"/><path d="M35 -58l5 10 11 1.6-8 7.8 1.9 11-9.9-5.2-9.9 5.2 1.9-11-8-7.8 11-1.6z" fill="#ffd23f"/></g>`
+    :`<g transform="translate(${fx} ${G-64})"><rect width="3" height="64" fill="#eee"/><path d="M3 0h30v18H3z" fill="#111"/><path d="M3 0h7.5v9H3zM18 0h7.5v9H18zM10.5 9h7.5v9h-7.5zM25.5 9h7.5v9h-7.5z" fill="#fff"/></g>`;
+  const ground=dance?`<rect y="${G}" width="${W}" height="30" fill="#7b4a22"/>${[...Array(Math.ceil(W/44))].map((_,i)=>`<path d="M${i*44} ${G}l-14 30" stroke="#5e3515" stroke-width="2"/>`).join('')}<rect y="${G}" width="${W}" height="3" fill="#c08a4a"/>`
+    :`<rect y="${G}" width="${W}" height="30" fill="#6b3f1d"/><rect y="${G}" width="${W}" height="4" fill="#c27a3e"/>${[...Array(Math.ceil(W/60))].map((_,i)=>`<circle cx="${i*60+20}" cy="${G+14}" r="2" fill="#4e2c12"/>`).join('')}`;
+  return `<div class="strip v2 ${dance?'sd':'sb'}" data-n="${N}" ${im?`style="background-image:linear-gradient(rgba(0,0,0,0) 40%,rgba(0,0,0,.35)),url('${im}')"`:''}>
+<div class="world" id="world" style="width:${W}px;transform:translateX(${-k*SEG}px)"><svg width="${W}" height="158" viewBox="0 0 ${W} 158"><defs><linearGradient id="spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c2" stop-opacity=".05"/><stop offset="1" stop-color="#fff7c2" stop-opacity=".45"/></linearGradient></defs>${obs}${fin}${ground}${coins}</svg></div>
+<div class="srider${dance?' dancer':''}" id="rider"><div id="rb">${riderSVG('srsvg')}</div></div>
+<div class="trick" id="trick"></div><div class="combo" id="combo"></div><div class="fx" id="fx"></div></div>`;
 }
-function setRider(p){ const r=$('#rider'); if(r) r.style.transform=`translate(${10+p*330}px,86px)` }
+function setRider(p,ok){
+  const w=$('#world'), r=$('#rider'), st=w&&w.closest('.strip'); if(!w) return;
+  const N=+st.dataset.n||10, k=Math.round(p*N);
+  if(ok!==undefined){ const c=w.querySelector(`.coin[data-i="${k-1}"]`); if(c) c.classList.add(ok?'got':'miss');
+    if(ok) setTimeout(()=>burst(st,10,'#ffd23f'),380) }
+  w.style.transform=`translateX(${-k*SEG}px)`; st.style.backgroundPositionX=`${30+40*p}%`;
+  if(r){ r.classList.add('go'); clearTimeout(r.__t); r.__t=setTimeout(()=>r.classList.remove('go'),850);
+    const cb=R&&R.combo||0; r.classList.toggle('hot',cb>=3); const ce=$('#combo'); if(ce){ ce.textContent=cb>=3?`🔥 ×${cb}`:''; ce.classList.toggle('on',cb>=3) } }
+  if(p>=1) setTimeout(()=>burst(st,40),500);
+}
+function burst(st,n,color){
+  const fx=st&&st.querySelector('.fx'); if(!fx) return;
+  const cols=color?[color,'#fff']:['#ffd23f','#ff5d8f','#4ade80','#60a5fa','#fff','#f97316'];
+  for(let i=0;i<n;i++){ const d=document.createElement('i'); const a=Math.random()*Math.PI*2, v=40+Math.random()*(color?50:120);
+    d.style.cssText=`left:${color?RX+'px':(30+Math.random()*40)+'%'};top:${color?'45%':'30%'};background:${cols[i%cols.length]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v-(color?20:40)}px;--r:${Math.random()*720}deg`;
+    fx.appendChild(d); setTimeout(()=>d.remove(),1200) }
+}
 function anim(c){ const b=$('#rb'); if(!b) return; b.classList.remove('jump','flip','wob'); void b.getBoundingClientRect(); b.classList.add(c) }
 function trick(t){ const e=$('#trick'); if(!e) return; e.textContent=t; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show') }
 
@@ -193,7 +204,7 @@ const total = () => R.ex==='servis' ? R.pairs : R.items.length;
 function hit(ok,key,p){
   if(ok){ R.ok++; R.combo++; S.pts+=10+Math.min(R.combo,10); if(TH.tricks[R.combo]){ trick(TH.tricks[R.combo]); anim('flip') } else anim('jump') }
   else { R.combo=0; anim('wob'); if(key){ S.stats.words[key]=(S.stats.words[key]||0)+1; R.wrong.push(key) } }
-  setRider(p); chips(); save();
+  setRider(p,ok); chips(); save();
 }
 const progHTML = i => `<div class="prog"><span>${i}/${total()}</span><div class="bar"><i style="width:${i/total()*100}%"></i></div><span>Série ${R.combo}</span></div>`;
 function drawQ(){
