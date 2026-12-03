@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03n';
+const VER = '2026-12-03o';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -666,6 +666,27 @@ ${list.length?`<div class="list">${list.map(e=>{ const pr=eProg(e); return `<but
 <div class="row"><button class="btn sec" data-act="home">Domů</button></div>`);
 }
 
+/* ---------- oznámení dítěti: rodič schválil odměnu ---------- */
+async function watchReq(ids){
+  let prev=[]; try{ prev=JSON.parse(LS.get('pq')||'[]') }catch(e){}
+  LS.set('pq',JSON.stringify(ids));
+  const gone=prev.filter(id=>!ids.includes(id));
+  for(const id of gone){ try{ const d=await getDoc(doc(db,'families',FAM,'req',id)); if(d.exists()&&d.data().ok) notifyKid(d.data()) }catch(e){} }
+}
+const NQ=[];
+function notifyKid(r){ NQ.push(r); if(!document.querySelector('.notif')) nextNotif() }
+function nextNotif(){
+  const r=NQ.shift(); if(!r) return;
+  const who=esc(r.by||'Rodiče'), c=r.type==='ch'?CHAL.find(x=>x.id===r.ch):null, ok=r.type!=='ch'||r.res!=='no';
+  const big=r.type==='ch'?(ok?'🏆':'🤔'):'⏱️';
+  const title=r.type==='ch'?(ok?`${who} ${r.by?'uznal'+((PARENTS.find(x=>x.name===r.by)||{}).g==='f'?'a':''):'uznali'} tvou výzvu!`:'Výzvu zatím neuznali'):`${who} ti ${r.by?'přidal'+((PARENTS.find(x=>x.name===r.by)||{}).g==='f'?'a':''):'přidali'} ${esc(r.m)} min!`;
+  const sub=r.type==='ch'?`${esc(r.title||'')}${ok&&c?` · +${+c.min||0} min${+c.pts?` · +${+c.pts} bodů`:''}`:ok?'':' – zkus to ještě jednou.'}`:'Čas navíc už máš v telefonu. Užij si ho!';
+  const el=document.createElement('div'); el.className='notif';
+  el.innerHTML=`<div class="nbox"><div class="nbig">${big}</div><h2>${title}</h2><p>${sub}</p><button class="btn" id="nok">${ok?'Super!':'Dobře'}</button></div>`;
+  document.body.appendChild(el); try{ navigator.vibrate&&navigator.vibrate([120,60,120]) }catch(e){}
+  if(ok) setTimeout(()=>{ const st=el.querySelector('.nbox'); for(let i=0;i<36;i++){ const d=document.createElement('i'); const a=Math.random()*Math.PI*2,v=60+Math.random()*140; d.style.cssText=`left:50%;top:30%;background:${['#ffd23f','#ff5d8f','#4ade80','#60a5fa','#fff'][i%5]};--dx:${Math.cos(a)*v}px;--dy:${Math.sin(a)*v-40}px;--r:${Math.random()*720}deg`; st.appendChild(d) } },150);
+  el.querySelector('#nok').onclick=()=>{ el.remove(); nextNotif() };
+}
 /* ---------- výzvy od rodičů (dítě) ---------- */
 function kidChallenges(){
   const mine=CHAL.filter(c=>(c.kids||[]).includes(KID)&&!(S.chPaid||{})[c.id]&&(!c.to||c.to>=today()));
@@ -867,7 +888,7 @@ async function kidStart(){
     const d=s.exists()?s.data():null; if(!d) return;
     if(rn(d)>rn(S)) adopt(d);
   }, ()=>{});
-  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ const all=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); PEND=all.filter(r=>r.type!=='ch'); PENDCH=all.filter(r=>r.type==='ch').map(r=>r.ch); if(VIEW==='home') home(true) }, ()=>{});
+  onSnapshot(query(collection(db,'families',FAM,'req'),where('ok','==',false)), q=>{ watchReq(q.docs.filter(d=>(d.data().kid||'state')===KID).map(d=>d.id)); const all=q.docs.map(d=>d.data()).filter(r=>(r.kid||'state')===KID); PEND=all.filter(r=>r.type!=='ch'); PENDCH=all.filter(r=>r.type==='ch').map(r=>r.ch); if(VIEW==='home') home(true) }, ()=>{});
   await loadAllEtapy(P.level||4);
   dayCheck(); chips(); home();
 }
