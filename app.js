@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03q';
+const VER = '2026-12-03r';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -74,7 +74,7 @@ let ECONF = {}, CHAL = [], PENDCH = [], ETL = {}, PARENTS = [], ME = null, LOG =
 const PRESETS = {tata:{name:'Táta',pos:'Tátova',dat:'tátovi',voc:'Tati',g:'m'},mama:{name:'Máma',pos:'Mámina',dat:'mámě',voc:'Mami',g:'f'},babi:{name:'Babička',pos:'Babiččina',dat:'babičce',voc:'Babi',g:'f'},deda:{name:'Děda',pos:'Dědova',dat:'dědovi',voc:'Dědo',g:'m'}};
 const mg = (m,f) => ME&&ME.g==='f' ? f : m;
 const cfg0 = () => CONF[cfgId(CK,'settings')]||{};
-let PAIRP = null, ownerFixed = false, CT = 'home', REQMIN = () => '';
+let SIB = {}, SIBL = [], SIBU = {}, PAIRP = null, ownerFixed = false, CT = 'home', REQMIN = () => '';
 async function logA(what){ try{ await addDoc(collection(db,'families',FAM,'log'),{d:new Date().toISOString(),who:ME?ME.name:'Rodič',what}) }catch(e){} }
 const parentOf = uid => PARENTS.find(x=>x.uid===uid);
 const chLabel = c => { const p=parentOf(c.by); return p ? `${p.pos} challenge` : 'Výzva od rodičů' };
@@ -619,6 +619,7 @@ ${S.bank%5?`<p class="note">Vybírá se po 5 minutách. ${S.bank<5?`Do první p�
 ${msg}${pend?`<p class="note">Čeká na rodiče: ${pend} min.</p>`:''}
 ${et}
 ${kidChallenges()}
+${sibHTML()}
 ${rv>=4?`<h2>Opakovačka</h2><button class="item" data-act="review"><span class="dot lv-b"></span><span><span class="t">Slova, ve kterých chybuješ</span><br><span class="s">${Math.min(rv,10)} otázek · body a trocha minut</span></span></button>`:''}
 <div class="row"><button class="btn sec" data-act="training">Trénink</button><button class="btn sec" data-act="archive">Archiv</button><button class="btn sec" data-act="garage">${TH.garage}</button><button class="btn sec" data-act="gallery">Sbírka odměn</button></div><p class="note">Verze ${VER}</p>`, keep);
   setTimeout(checkRewards,400); setTimeout(startHero,60);
@@ -666,6 +667,23 @@ ${list.length?`<div class="list">${list.map(e=>{ const pr=eProg(e); return `<but
 <div class="row"><button class="btn sec" data-act="home">Domů</button></div>`);
 }
 
+/* ---------- sourozenci: jak se daří ostatním dětem ---------- */
+function subSibs(list){
+  SIBL=list.filter(k=>k.id!==KID);
+  for(const k of SIBL) if(!SIBU[k.id]) SIBU[k.id]=onSnapshot(doc(db,'families',FAM,'kid',k.id), d=>{ SIB[k.id]=d.exists()?d.data():null; if(VIEW==='home') home(true) }, ()=>{});
+}
+function sibStats(d){
+  const A=kidAgg(d), W=((A&&A.wk)||{})[wkId(new Date())]||{s:{},sec:0,r:0};
+  const t=Object.values(W.s).reduce((a,x)=>[a[0]+x[0],a[1]+x[1]],[0,0]);
+  return {p:pctOf(t),q:t[0],ok:t[1],min:Math.round(W.sec/60),r:W.r,st:streakNow(d&&d.streak),pts:(d&&d.pts)||0};
+}
+function sibHTML(){
+  if(!SIBL.length) return '';
+  const me=sibStats(S), cards=SIBL.map(k=>{ const d=SIB[k.id]; const x=d?sibStats(d):null; const ic=(k.theme==='dance')?'💃':'🚵';
+    return `<div class="panel sib"><div class="sibh"><span class="sibi">${ic}</span><b>${esc(k.name)}</b><span class="small mut">tento týden</span></div>${x&&x.q?`<div class="sibs"><div><b class="${pcol(x.p)}">${x.p} %</b><span>úspěšnost</span></div><div><b>${x.q}</b><span>otázek</span></div><div><b>${x.min}</b><span>minut</span></div><div><b>${x.st}</b><span>dní v řadě</span></div></div>`:`<p class="small mut">Tento týden ${k.g==='f'?'ještě netrénovala':'ještě netrénoval'}.</p>`}</div>` }).join('');
+  const tot=me.q+SIBL.reduce((a,k)=>a+(SIB[k.id]?sibStats(SIB[k.id]).q:0),0);
+  return `<h2>Sourozenci</h2>${cards}${tot?`<p class="note">Spolu jste tento týden zvládli <b>${tot}</b> otázek. Ty ${me.q?`máš ${me.q} otázek a ${me.p} % správně`:'zatím nic'} – jen tak dál!</p>`:''}`;
+}
 /* ---------- oznámení dítěti: rodič schválil odměnu ---------- */
 async function watchReq(ids){
   let prev=[]; try{ prev=JSON.parse(LS.get('pq')||'[]') }catch(e){}
@@ -883,7 +901,7 @@ async function kidStart(){
   onSnapshot(doc(db,'families',FAM,'config',cfgId(KID,'etapy')), s=>{ ECONF=s.exists()?s.data():{}; if(VIEW==='home') home(true) }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'config','parents'), s=>{ PARENTS=(s.exists()&&s.data().list)||[] }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'config','challenges'), s=>{ CHAL=(s.exists()&&s.data().list)||[]; if(VIEW==='home') home(true) }, ()=>{});
-  onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home(true) } }, ()=>{});
+  onSnapshot(doc(db,'families',FAM,'config','kids'), s=>{ subSibs(s.exists()?(s.data().list||[]):[]); const me=s.exists()&&(s.data().list||[]).find(k=>k.id===KID); if(me){ setProfile(me); LS.set('profile',JSON.stringify(P)); chips(); if(VIEW==='home') home(true) } }, ()=>{});
   onSnapshot(doc(db,'families',FAM,'kid',KID), s=>{
     const d=s.exists()?s.data():null; if(!d) return;
     if(rn(d)>rn(S)) adopt(d);
@@ -1187,6 +1205,7 @@ async function liveDemo(u,k){
     const kids=await g('kids'), prof=((kids&&kids.list)||[DEF_KID]).find(x=>x.id===k); if(!prof) return false;
     const [et,ch,st,kd]=await Promise.all([g(cfgId(k,'etapy')),g('challenges'),g(cfgId(k,'settings')),getDoc(doc(db,'families',fam,'kid',k))]);
     KID=k; setProfile(prof); document.title='Náhled – '+kidTitle(P);
+    SIBL=((kids&&kids.list)||[]).filter(x=>x.id!==k); for(const x of SIBL){ try{ const sd=await getDoc(doc(db,'families',fam,'kid',x.id)); SIB[x.id]=sd.exists()?sd.data():null }catch(e){} }
     S=Object.assign(fresh(),kd.exists()?kd.data():{}); LS.set('state',JSON.stringify(S));
     CFG=Object.assign({thr:80,per:5,cap:30},st||{});
     CHAL=((ch&&ch.list)||[]);
