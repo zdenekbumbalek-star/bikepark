@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03t';
+const VER = '2026-12-03u';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -74,7 +74,7 @@ let ECONF = {}, CHAL = [], PENDCH = [], ETL = {}, PARENTS = [], ME = null, LOG =
 const PRESETS = {tata:{name:'Táta',pos:'Tátova',dat:'tátovi',voc:'Tati',g:'m'},mama:{name:'Máma',pos:'Mámina',dat:'mámě',voc:'Mami',g:'f'},babi:{name:'Babička',pos:'Babiččina',dat:'babičce',voc:'Babi',g:'f'},deda:{name:'Děda',pos:'Dědova',dat:'dědovi',voc:'Dědo',g:'m'}};
 const mg = (m,f) => ME&&ME.g==='f' ? f : m;
 const cfg0 = () => CONF[cfgId(CK,'settings')]||{};
-let SIB = {}, SIBL = [], SIBU = {}, PAIRP = null, ownerFixed = false, CT = 'home', REQMIN = () => '';
+let SIB = {}, SIBL = [], SIBU = {}, KD = {}, KDU = {}, PAIRP = null, ownerFixed = false, CT = 'home', REQMIN = () => '';
 async function logA(what){ try{ await addDoc(collection(db,'families',FAM,'log'),{d:new Date().toISOString(),who:ME?ME.name:'Rodič',what}) }catch(e){} }
 const parentOf = uid => PARENTS.find(x=>x.uid===uid);
 const chLabel = c => { const p=parentOf(c.by); return p ? `${p.pos} challenge` : 'Výzva od rodičů' };
@@ -960,6 +960,7 @@ async function coachStart(){
     if(!ME&&FAM===auth.currentUser.uid&&!ownerFixed){ ownerFixed=true; const me={uid:FAM,...PRESETS.tata,tel:(CONF.settings&&CONF.settings.tel)||''}; setDoc(doc(db,'families',FAM,'config','parents'),{list:[me,...PARENTS]}).catch(()=>{}) }
     const list=(CONF.kids&&CONF.kids.list)||[];
     KIDS=list.length?list:[DEF_KID];
+    for(const x of KIDS) if(!KDU[x.id]) KDU[x.id]=onSnapshot(doc(db,'families',FAM,'kid',x.id), d=>{ KD[x.id]=d.exists()?d.data():null; if(VIEW==='coach'&&CT==='home') coach() }, ()=>{});
     if(!CONF.kids) setDoc(doc(db,'families',FAM,'config','kids'),{list:[DEF_KID]}).catch(()=>{});
     if(!KIDS.some(k=>k.id===CK)){ CK=KIDS[0].id; LS.set('ck',CK); subKid() }
     re();
@@ -994,6 +995,11 @@ function spark(vals){
   return `<svg class="spark" viewBox="0 0 112 24"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.8" fill="currentColor"/>`).join('')}</svg>`;
 }
 function kidAgg(k){ if(!k) return null; const c=JSON.parse(JSON.stringify(k)); return aggFromHist(c) }
+function famHTML(){
+  if(KIDS.length<2) return '';
+  return `<div class="panel fam"><table><thead><tr><th>Tento týden</th><th class="n">Úspěšnost</th><th class="n">Otázek</th><th class="n">Minut</th><th class="n">Dní v řadě</th></tr></thead><tbody>${KIDS.map(k=>{ const d=KD[k.id], x=d?sibStats(d):null;
+    return `<tr class="${k.id===CK?'on':''}" data-act="ck" data-id="${esc(k.id)}"><td>${k.theme==='dance'?'💃':'🚵'} ${esc(k.name)}</td><td class="n ${x?pcol(x.p):''}">${x&&x.q?x.p+' %':'–'}</td><td class="n">${x?x.q:0}</td><td class="n">${x?x.min:0}</td><td class="n">${x?x.st:0}</td></tr>` }).join('')}</tbody></table></div>`;
+}
 function dashHTML(p,k){
   if(!k) return `<div class="panel"><p class="mut">${esc(p.name)} zatím nic nehrál${p.g==='f'?'a':''}. Jakmile začne, uvidíte tu přehled.</p></div>`;
   const A=kidAgg(k), w0=wkId(new Date()), W=(A.wk||{})[w0]||{s:{},sec:0,r:0};
@@ -1048,6 +1054,7 @@ function coach(note,top){
   const words=k?Object.entries(k.stats.words).sort((a,b)=>b[1]-a[1]).slice(0,10):[];
   const mem=MEMS.filter(x=>x===CK).length;
     const SEC={home:()=>`${todoHTML()}
+${famHTML()}
 <div class="dhead"><h2>${esc(p.name)} · ${p.level}. třída</h2><a class="mini" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}">👁 Náhled</a></div>
 ${dashHTML(p,k)}`,ukoly:()=>`${coachEtapy(p)}
 ${coachChallenges()}`,hist:()=>`${histHTML(k)}
