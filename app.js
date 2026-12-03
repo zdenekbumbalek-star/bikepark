@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03l';
+const VER = '2026-12-03m';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -939,9 +939,11 @@ function navHTML(){ const n=todoCount(); return `<nav class="cnav">${CTABS.map(t
 function todoHTML(){
   const pend=REQ.filter(r=>r.type==='ch'), mins=REQ.filter(r=>r.type!=='ch');
   if(!pend.length&&!mins.length) return '';
-  return `<div class="panel todo"><h3 style="margin-top:0">K vyřízení (${pend.length+mins.length})</h3>
-${pend.map(r=>`<div class="reward" style="margin:8px 0"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění: <span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:6px 0 0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
-${mins.length?REQMIN():''}</div>`;
+  const when=d=>esc(new Date(d).toLocaleString('cs-CZ',{weekday:'short',hour:'2-digit',minute:'2-digit'}));
+  return `<div class="panel todo"><b>K vyřízení (${pend.length+mins.length})</b>
+${pend.map(r=>`<div class="trow"><span><b>${esc(ckName(r.kid||'state'))}</b> · ${esc(r.title||'výzva')}<br><span class="small mut">splnil${(KIDS.find(x=>x.id===r.kid)||{}).g==='f'?'a':''} výzvu · ${when(r.d)}</span></span><span class="tb"><button class="mini ok" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="mini" data-act="chrej" data-id="${esc(r.id)}">Ne</button></span></div>`).join('')}
+${mins.map(r=>`<div class="trow"><span><b>${esc(ckName(r.kid||'state'))}</b> · <b class="fill">${esc(r.m)} min</b><br><span class="small mut">žádost o čas · ${when(r.d)}</span></span><span class="tb"><a class="mini ok" href="${FL_URL}">Family Link</a><button class="mini" data-act="appr" data-id="${esc(r.id)}">Přidáno</button></span></div>`).join('')}
+${mins.length?'<p class="small mut" style="margin:6px 0 0">Family Link: dítě → Čas u obrazovky → Bonusový čas. Pak klepněte na Přidáno.</p>':''}</div>`;
 }
 const pctOf = a => a&&a[0]?Math.round(a[1]/a[0]*100):null;
 const pcol = v => v==null?'':v<70?'bad':v<85?'mid':'good';
@@ -991,7 +993,7 @@ function coach(note,top){
   const words=k?Object.entries(k.stats.words).sort((a,b)=>b[1]-a[1]).slice(0,10):[];
   const mem=MEMS.filter(x=>x===CK).length;
     const SEC={home:()=>`${todoHTML()}
-<h2>${esc(p.name)} · ${p.level}. třída</h2>
+<div class="dhead"><h2>${esc(p.name)} · ${p.level}. třída</h2><a class="mini" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">👁 Náhled</a></div>
 ${dashHTML(p,k)}`,ukoly:()=>`${coachEtapy(p)}
 ${coachChallenges()}`,hist:()=>`${histHTML(k)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
