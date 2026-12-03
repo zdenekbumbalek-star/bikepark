@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03e';
+const VER = '2026-12-03f';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
