@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03s';
+const VER = '2026-12-03t';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -1048,7 +1048,7 @@ function coach(note,top){
   const words=k?Object.entries(k.stats.words).sort((a,b)=>b[1]-a[1]).slice(0,10):[];
   const mem=MEMS.filter(x=>x===CK).length;
     const SEC={home:()=>`${todoHTML()}
-<div class="dhead"><h2>${esc(p.name)} · ${p.level}. třída</h2><a class="mini" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">👁 Náhled</a></div>
+<div class="dhead"><h2>${esc(p.name)} · ${p.level}. třída</h2><a class="mini" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}">👁 Náhled</a></div>
 ${dashHTML(p,k)}`,ukoly:()=>`${coachEtapy(p)}
 ${coachChallenges()}`,hist:()=>`${histHTML(k)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
@@ -1058,7 +1058,7 @@ ${coachChallenges()}`,hist:()=>`${histHTML(k)}
 ${ordOf(p).filter(l=>OB[l]).map(tr=>`<h2>${esc(tname(tr,th))}</h2><div class="panel"><table><thead><tr><th>Cvičení</th><th class="n">Kol</th><th class="n">Nejlepší</th><th></th></tr></thead><tbody>${Object.keys(LV_EX).map(e=>{ const s=k&&k.stats.ex[tr+':'+e]||{plays:0,best:0}; return `<tr><td>${exn(e,th)}</td><td class="n">${s.plays}</td><td class="n">${s.plays?s.best+' %':'–'}</td><td class="n">${s.plays?`<button class="mini" data-act="rst" data-scope="ex" data-t="${tr}" data-ex="${e}">Vynulovat</button>`:''}</td></tr>` }).join('')}</tbody></table>${k&&Object.keys(k.stats.ex).some(x=>x.startsWith(tr+':'))?`<div class="row"><button class="btn sec" data-act="rst" data-scope="trail" data-t="${tr}">Vynulovat celý ${p.theme==='dance'?'sál':'trail'}</button></div>`:''}</div>`).join('')}
 ${k&&k.stats.ex['ALL:zavod']?`<h2>${th.big}</h2><div class="panel"><p>${k.stats.ex['ALL:zavod'].plays} kol · nejlepší ${k.stats.ex['ALL:zavod'].best} %</p></div>`:''}
 <h2>Slova, ve kterých chybuje</h2><div class="panel">${words.length?`<table><tbody>${words.map(w=>`<tr><td>${esc(w[0])}</td><td class="n">${esc(w[1])}×</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Zatím žádné chyby.</p>'}</div>
-</details>`,nast:()=>`<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
+</details>`,nast:()=>`<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}">Náhled očima dítěte</a></p>
 <h2>Profil</h2><form id="fprof" class="panel"><label for="p1">Jméno</label><input id="p1" value="${esc(p.name)}" maxlength="30" required>
 <label for="p2">Oslovení (5. pád, např. Štěpáne, Aničko)</label><input id="p2" value="${esc(p.voc||p.name)}" maxlength="30">
 <label for="p3">Motiv</label><select id="p3"><option value="bike" ${p.theme==='bike'?'selected':''}>Bikepark (kola)</option><option value="dance" ${p.theme==='dance'?'selected':''}>Taneční studio</option></select>
@@ -1194,9 +1194,9 @@ function demoStart(){
   CHAL=(window.VYZVY||[]).filter(v=>DEMO==='dance'?(v.kids||[]).includes('@dance'):((v.kids||[]).includes('state')||(v.kids||[]).includes('@bike'))).map(v=>Object.assign({st:{}},v,{kids:['demo']}));
   const live=new URLSearchParams(location.search).get('k');
   const generic=()=>loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
-  if(live){ app.innerHTML='<p>Načítám náhled…</p>'; let once=false; const un=onAuthStateChanged(auth,async u=>{ u=u||auth.currentUser; if(once) return; once=true; setTimeout(()=>{ try{ un&&un() }catch(e){} },0); if(!(u&&!u.isAnonymous&&await liveDemo(u,live))) generic() }) } else generic();
+  if(live){ app.innerHTML='<p>Načítám náhled…</p>'; let once=false; const un=onAuthStateChanged(auth,async u=>{ u=u||auth.currentUser; if(once) return; once=true; setTimeout(()=>{ try{ un&&un() }catch(e){} },0); if(!(u&&!u.isAnonymous&&await liveDemo(u,live))){ const m=document.getElementById('demoMsg'); if(m) m.textContent='Skutečná data se nenačetla – v tomto okně nejste přihlášen jako rodič. Zobrazuji obecnou ukázku.'; generic() } }) } else generic();
   const bar=document.createElement('div'); bar.className='demobar';
-  bar.innerHTML=(live?'Náhled – skutečný stav dítěte, nic se neukládá':'Ukázka – výsledky se nikam neukládají')+' <button class="mini" id="demoReset">Začít znovu</button>';
+  bar.innerHTML=(live?'<span id="demoMsg">Náhled – skutečný stav dítěte, nic se neukládá</span> <a class="mini" href="./">← Zpět</a>':'Ukázka – výsledky se nikam neukládají')+' <button class="mini" id="demoReset">Začít znovu</button>';
   document.body.prepend(bar);
   document.getElementById('demoReset').onclick=()=>{ LS.del('state'); location.reload() };
 }
