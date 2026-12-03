@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03m';
+const VER = '2026-12-03n';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -116,7 +116,7 @@ function unlocked(i){ const O=ORD(), k=O[i]; if(!OB[k]) return false; return i==
 /* keep = obnovení stejné obrazovky (živá data): zachová pozici, otevřené sekce a rozepsané formuláře */
 let pendingRe=null, dirty=false;
 function show(view, html, keep){
-  document.body.classList.toggle('coachmode', view==='coach');
+  document.body.classList.toggle('coachmode', view==='coach'); document.body.classList.toggle('pz', MODE==='coach');
   if(keep&&VIEW===view){
     if(app.__last===html) return;
     const ae=document.activeElement;
