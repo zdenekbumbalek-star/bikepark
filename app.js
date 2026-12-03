@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03f';
+const VER = '2026-12-03g';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -892,7 +892,7 @@ ${LOG.length?`<details class="panel"><summary><b>Aktivita rodičů</b></summary>
 ${coachChallenges()}
 <h2>Žádosti o minuty</h2>${REQ.filter(r=>r.type!=='ch').length?`<div class="list">${REQ.filter(r=>r.type!=='ch').map(r=>`<div class="panel reward"><div><b class="fill">${esc(r.m)} min</b> · ${esc(ckName(r.kid||'state'))}<div class="small mut">${esc(new Date(r.d).toLocaleString('cs-CZ'))}</div></div><div class="row" style="margin:0"><a class="btn" href="${FL_URL}" style="text-decoration:none;display:inline-flex;align-items:center">Otevřít Family Link</a><button class="btn sec" data-act="appr" data-id="${esc(r.id)}">Hotovo – přidáno</button></div></div>`).join('')}</div><p class="note">Ve Family Linku: dítě → Čas u obrazovky → Bonusový čas → nastavit minuty. Pak se vraťte sem a dejte „Hotovo – přidáno“.</p>`:'<p class="mut">Žádné čekající žádosti.</p>'}
 <h2>${esc(p.name)} · ${th.short} · ${p.level}. třída</h2>
-<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
+<p><a class="btn sec" style="text-decoration:none;display:inline-flex;align-items:center" href="./?demo=${p.theme}&lvl=${p.level}&k=${encodeURIComponent(CK)}" target="_blank" rel="noopener">Náhled očima dítěte</a></p>
 ${coachEtapy(p)}
 <div class="panel">${k?`<p>Dnes trénink <b>${Math.round(d.sec/60)} min</b> · ${d.rounds} kol · vydělané minuty <b>${earnedToday}/${cfg.cap}</b> · nevybráno ${k.bank} min · dní v řadě ${streakNow(k.streak)}</p>`:`<p class="mut">${esc(p.name)} zatím netrénoval${p.g==='f'?'a':''}.</p>`}</div>
 <h2>Poslední kola</h2><div class="panel">${k&&(k.hist||[]).length?`<table><tbody>${k.hist.slice(0,12).map(h=>`<tr><td><span class="small mut">${esc(new Date(h.d).toLocaleString('cs-CZ',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><br>${esc(h.w)} – ${esc(h.t)}</td><td class="n"><b>${esc(h.p)} %</b><br><span class="small mut">${Math.floor(h.s/60)}:${String(h.s%60).padStart(2,'0')}</span></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Historie kol se začne ukládat od této verze. Starší výsledky jsou v tabulkách níže.</p>'}</div>
@@ -1025,11 +1025,28 @@ function demoStart(){
   document.title='Ukázka – '+kidTitle(P);
   try{ const loc=LS.get('state'); if(loc) S=Object.assign(fresh(),JSON.parse(loc)) }catch(e){}
   CHAL=(window.VYZVY||[]).filter(v=>DEMO==='dance'?!(v.kids||[]).includes('state'):(v.kids||[]).includes('state')).map(v=>Object.assign({st:{}},v,{kids:['demo']}));
-  loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
+  const live=new URLSearchParams(location.search).get('k');
+  const generic=()=>loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
+  if(live){ app.innerHTML='<p>Načítám náhled…</p>'; let once=false; const un=onAuthStateChanged(auth,async u=>{ u=u||auth.currentUser; if(once) return; once=true; setTimeout(()=>{ try{ un&&un() }catch(e){} },0); if(!(u&&!u.isAnonymous&&await liveDemo(u,live))) generic() }) } else generic();
   const bar=document.createElement('div'); bar.className='demobar';
-  bar.innerHTML='Ukázka – výsledky se nikam neukládají <button class="mini" id="demoReset">Začít znovu</button>';
+  bar.innerHTML=(live?'Náhled – skutečný stav dítěte, nic se neukládá':'Ukázka – výsledky se nikam neukládají')+' <button class="mini" id="demoReset">Začít znovu</button>';
   document.body.prepend(bar);
   document.getElementById('demoReset').onclick=()=>{ LS.del('state'); location.reload() };
+}
+/* náhled rodiče: načte skutečná data dítěte jen pro čtení (FAM zůstává null → nic se nezapisuje) */
+async function liveDemo(u,k){
+  try{
+    let fam=u.uid; const po=await getDoc(doc(db,'parentOf',u.uid)); if(po.exists()) fam=po.data().fam;
+    const g=async id=>{ const d=await getDoc(doc(db,'families',fam,'config',id)); return d.exists()?d.data():null };
+    const kids=await g('kids'), prof=((kids&&kids.list)||[DEF_KID]).find(x=>x.id===k); if(!prof) return false;
+    const [et,ch,st,kd]=await Promise.all([g(cfgId(k,'etapy')),g('challenges'),g(cfgId(k,'settings')),getDoc(doc(db,'families',fam,'kid',k))]);
+    KID=k; setProfile(prof); document.title='Náhled – '+kidTitle(P);
+    S=Object.assign(fresh(),kd.exists()?kd.data():{}); LS.set('state',JSON.stringify(S));
+    CFG=Object.assign({thr:80,per:5,cap:30},st||{});
+    CHAL=((ch&&ch.list)||[]);
+    await loadAllEtapy(P.level); ECONF=et||{};
+    dayCheck(); chips(); home(); return true;
+  }catch(e){ console.warn('náhled',e); return false }
 }
 if(DEMO) demoStart(); else onAuthStateChanged(auth, route);
 
