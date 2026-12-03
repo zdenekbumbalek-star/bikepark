@@ -53,18 +53,18 @@
             ] }
         ] },
       { id:'mat', subj:'Matematika', name:'Písemné sčítání, násobilka a slovní úlohy',
-        tip:'Písemně sčítáš odzadu: nejdřív jednotky, pak desítky, pak stovky. Když je součet 10 a víc, napíšeš jen jednotky a 1 si „pamatuješ“ do dalšího sloupce. U slovní úlohy si napiš, co víš, a co máš zjistit.',
+        tip:'Písemně sčítáš odzadu: nejdřív jednotky, pak desítky. Když je součet 10 a víc, napíšeš jen jednotky a 1 si „pamatuješ“ do dalšího sloupce. U slovní úlohy si napiš, co víš, a co máš zjistit.',
         challenges: [
-          { id:'scitani', type:'quiz', name:'Písemné sčítání', sub:'Sečti pod sebou – nezapomeň na přechod přes desítku',
+          { id:'scitani', type:'quiz', name:'Písemné sčítání', sub:'Sečti pod sebou (čísla do 100) – nezapomeň na přechod přes desítku',
             items:[
-              {q:'Kolik je výsledek?',svg:col([234,152]),opts:['386','376','396','486'],a:0,why:'4+2=6, 3+5=8, 2+1=3 → 386'},
-              {q:'Kolik je výsledek?',svg:col([347,226]),opts:['573','563','583','473'],a:0,why:'7+6=13 → píšu 3, 1 si pamatuju; 4+2+1=7; 3+2=5 → 573'},
-              {q:'Kolik je výsledek?',svg:col([458,137]),opts:['595','585','605','495'],a:0,why:'8+7=15 → 5, pamatuju 1; 5+3+1=9; 4+1=5 → 595'},
-              {q:'Kolik je výsledek?',svg:col([265,348]),opts:['613','503','603','513'],a:0,why:'5+8=13 → 3, pamatuju 1; 6+4+1=11 → 1, pamatuju 1; 2+3+1=6 → 613'},
-              {q:'Kolik je výsledek?',svg:col([129,476]),opts:['605','595','505','615'],a:0,why:'9+6=15 → 5; 2+7+1=10 → 0; 1+4+1=6 → 605'},
-              {q:'Kolik je výsledek?',svg:col([508,294]),opts:['802','792','702','812'],a:0,why:'8+4=12 → 2; 0+9+1=10 → 0; 5+2+1=8 → 802'},
-              {q:'Kolik je výsledek?',svg:col([375,125]),opts:['500','490','400','510'],a:0,why:'5+5=10 → 0; 7+2+1=10 → 0; 3+1+1=5 → 500'},
-              {q:'Kolik je výsledek?',svg:col([186,237,104]),opts:['527','517','427','537'],a:0,why:'6+7+4=17 → 7, pamatuju 1; 8+3+0+1=12 → 2, pamatuju 1; 1+2+1+1=5 → 527'}
+              {q:'Kolik je výsledek?',svg:col([34, 52]),opts:["86", "76", "96", "87"],a:0,why:'jednotky: 4+2=6; desítky: 3+5=8 → 86'},
+              {q:'Kolik je výsledek?',svg:col([47, 26]),opts:["73", "63", "83", "74"],a:0,why:'jednotky: 7+6=13 → píšu 3, 1 si pamatuju; desítky: 4+2+1=7 → 73'},
+              {q:'Kolik je výsledek?',svg:col([58, 37]),opts:["95", "85", "94", "96"],a:0,why:'jednotky: 8+7=15 → píšu 5, 1 si pamatuju; desítky: 5+3+1=9 → 95'},
+              {q:'Kolik je výsledek?',svg:col([29, 46]),opts:["75", "65", "85", "76"],a:0,why:'jednotky: 9+6=15 → píšu 5, 1 si pamatuju; desítky: 2+4+1=7 → 75'},
+              {q:'Kolik je výsledek?',svg:col([63, 28]),opts:["91", "81", "89", "92"],a:0,why:'jednotky: 3+8=11 → píšu 1, 1 si pamatuju; desítky: 6+2+1=9 → 91'},
+              {q:'Kolik je výsledek?',svg:col([45, 55]),opts:["100", "90", "99", "95"],a:0,why:'jednotky: 5+5=10 → píšu 0, 1 si pamatuju; desítky: 4+5+1=10 → 100'},
+              {q:'Kolik je výsledek?',svg:col([38, 19]),opts:["57", "47", "67", "58"],a:0,why:'jednotky: 8+9=17 → píšu 7, 1 si pamatuju; desítky: 3+1+1=5 → 57'},
+              {q:'Kolik je výsledek?',svg:col([16, 23, 41]),opts:["80", "70", "90", "81"],a:0,why:'jednotky: 6+3+1=10 → píšu 0, 1 si pamatuju; desítky: 1+2+4+1=8 → 80'}
             ] },
           { id:'nasobilka', type:'quiz', name:'Násobilka', sub:'Rychle a přesně',
             items:[
@@ -82,12 +82,12 @@
           { id:'slovni', type:'quiz', name:'Slovní úlohy', sub:'Přečti pozorně a spočítej',
             items:[
               {q:'Na adventním věnci jsou 4 svíčky. Kolik svíček je na 3 věncích?',opts:['12','7','16','10'],a:0,why:'3 · 4 = 12 svíček'},
-              {q:'Taneční kroužek je 2× týdně, pokaždé 60 minut. Kolik minut se tancuje za týden?',opts:['120 minut','62 minut','100 minut','160 minut'],a:0,why:'2 · 60 = 120 minut'},
+              {q:'Taneční kroužek je 2× týdně, pokaždé 45 minut. Kolik minut se tancuje za týden?',opts:['90 minut','47 minut','80 minut','100 minut'],a:0,why:'45 + 45 = 90 minut'},
               {q:'V sále je 6 řad, v každé řadě 8 židlí. Kolik je tam židlí?',opts:['48','14','42','56'],a:0,why:'6 · 8 = 48 židlí'},
-              {q:'Na jarmark jsme upekli 125 perníčků a babička přinesla dalších 68. Kolik perníčků máme?',opts:['193','183','203','57'],a:0,why:'125 + 68 = 193 perníčků'},
+              {q:'Na jarmark jsme upekli 45 perníčků a babička přinesla dalších 38. Kolik perníčků máme?',opts:['83','73','93','7'],a:0,why:'45 + 38 = 83 perníčků'},
               {q:'Mikuláš rozdělil 36 balíčků rovným dílem mezi 4 třídy. Kolik balíčků dostala každá třída?',opts:['9','8','32','40'],a:0,why:'36 : 4 = 9 balíčků'},
               {q:'Tanečnice mají 7 sukýnek a na každé jsou 5 mašlí. Kolik je to mašlí?',opts:['35','12','30','40'],a:0,why:'7 · 5 = 35 mašlí'},
-              {q:'Na vánoční slavnost přišlo 248 dětí a 137 rodičů. Kolik lidí přišlo celkem?',opts:['385','375','111','395'],a:0,why:'248 + 137 = 385 lidí'},
+              {q:'Na vánoční slavnost přišlo 28 dětí a 37 rodičů. Kolik lidí přišlo celkem?',opts:['65','55','75','9'],a:0,why:'28 + 37 = 65 lidí'},
               {q:'Adventní kalendář má 24 okýnek. Tři už jsou otevřená. Kolik okýnek zbývá?',opts:['21','27','20','23'],a:0,why:'24 − 3 = 21 okýnek'}
             ] }
         ] },

@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-03g';
+const VER = '2026-12-03h';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -690,7 +690,7 @@ function coachChallenges(){
   return `<h2>Výzvy od rodičů</h2>
 ${pend.map(r=>`<div class="panel reward"><div><b>${esc(ckName(r.kid||'state'))}</b> hlásí splnění:<br><span class="fill">${esc(r.title||'')}</span></div><div class="row" style="margin:0"><button class="btn" data-act="chappr" data-id="${esc(r.id)}">Uznat</button><button class="btn sec" data-act="chrej" data-id="${esc(r.id)}">Neuznat</button></div></div>`).join('')}
 ${act.length?`<div class="list">${act.map(c=>`<div class="panel"><b>${esc(c.title)}</b> <span class="small mut">${{once:'jednorázová',daily:`${c.days||1}× denně`,quiz:'kvíz'}[c.type]||''} · ${+c.min||0} min${c.to?` · do ${fmtD(c.to)}`:''}</span><p class="small">${(c.kids||[]).map(k=>`${esc(ckName(k))}: ${stTxt(c,k)}`).join(' · ')}</p><button class="mini" data-act="chdel" data-id="${esc(c.id)}">Smazat</button></div>`).join('')}</div>`:'<p class="mut">Žádná aktivní challenge.</p>'}
-${(window.VYZVY||[]).filter(v=>!CHAL.some(c=>c.id===v.id)&&(!v.to||v.to>=dstr(new Date()))).map(v=>`<div class="panel"><span class="small mut">Připravená výzva · ${esc((v.kids||[]).map(ckName).join(', '))}</span><br><b>${esc(v.title)}</b> <span class="small mut">${+v.min||0} min · ${+v.pts||0} bodů${v.to?` · do ${fmtD(v.to)}`:''}</span><p class="small pdesc">${esc(v.desc)}</p><button class="btn" data-act="chpreset" data-id="${esc(v.id)}">Zadat výzvu</button></div>`).join('')}
+${(window.VYZVY||[]).filter(v=>!CHAL.some(c=>c.id===v.id)&&vKids(v).length&&(!v.to||v.to>=dstr(new Date()))).map(v=>`<div class="panel"><span class="small mut">Připravená výzva · ${esc(vKids(v).map(ckName).join(', '))}</span><br><b>${esc(v.title)}</b> <span class="small mut">${+v.min||0} min · ${+v.pts||0} bodů${v.to?` · do ${fmtD(v.to)}`:''}</span><p class="small pdesc">${esc(v.desc)}</p><button class="btn" data-act="chpreset" data-id="${esc(v.id)}">Zadat výzvu</button></div>`).join('')}
 <div class="row"><button class="btn sec" data-act="chnew">+ Nová challenge</button></div>`;
 }
 function chNewView(){
@@ -830,6 +830,7 @@ async function google(){
   catch(e){ if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment') return signInWithRedirect(auth,pr); if(e.code!=='auth/popup-closed-by-user') coachLogin('Přihlášení se nepovedlo: '+e.code) }
 }
 const ckProfile = () => Object.assign({},DEF_KID,KIDS.find(k=>k.id===CK)||{});
+const vKids = v => [...new Set((v.kids||[]).flatMap(k=>k[0]==='@'?KIDS.filter(x=>(x.theme||'bike')===k.slice(1)).map(x=>x.id):[k]))];
 const ckName = id => (KIDS.find(k=>k.id===id)||{name:'?'}).name;
 function subKid(){
   if(unK) unK(); K=null;
@@ -1024,7 +1025,7 @@ function demoStart(){
   setProfile(DEMO==='dance'?{id:'demo',name:'Ukázka',voc:'tanečnice',theme:'dance',level:lv==='4'?4:3,g:'f',order:['Z']}:{...DEF_KID,id:'demo',level:lv==='3'?3:4});
   document.title='Ukázka – '+kidTitle(P);
   try{ const loc=LS.get('state'); if(loc) S=Object.assign(fresh(),JSON.parse(loc)) }catch(e){}
-  CHAL=(window.VYZVY||[]).filter(v=>DEMO==='dance'?!(v.kids||[]).includes('state'):(v.kids||[]).includes('state')).map(v=>Object.assign({st:{}},v,{kids:['demo']}));
+  CHAL=(window.VYZVY||[]).filter(v=>DEMO==='dance'?(v.kids||[]).includes('@dance'):((v.kids||[]).includes('state')||(v.kids||[]).includes('@bike'))).map(v=>Object.assign({st:{}},v,{kids:['demo']}));
   const live=new URLSearchParams(location.search).get('k');
   const generic=()=>loadAllEtapy(P.level).then(()=>{ ECONF={pub:Object.fromEntries(myIdx().map(e=>[e.id,true]))}; dayCheck(); chips(); home() });
   if(live){ app.innerHTML='<p>Načítám náhled…</p>'; let once=false; const un=onAuthStateChanged(auth,async u=>{ u=u||auth.currentUser; if(once) return; once=true; setTimeout(()=>{ try{ un&&un() }catch(e){} },0); if(!(u&&!u.isAnonymous&&await liveDemo(u,live))) generic() }) } else generic();
@@ -1073,7 +1074,7 @@ document.addEventListener('click', e=>{
   else if(a==='etop') setEconf(b.dataset.e,'off',b.dataset.v==='1',b.dataset.t);
   else if(a==='chappr') chDecide(b.dataset.id,true);
   else if(a==='chrej') chDecide(b.dataset.id,false);
-  else if(a==='chpreset'){ const v=(window.VYZVY||[]).find(x=>x.id===b.dataset.id); if(!v||CHAL.some(c=>c.id===v.id)) return; const c={id:v.id,title:v.title,desc:v.desc,type:v.type||'once',days:v.days||1,quiz:v.quiz||[],kids:(v.kids||[]).filter(k=>KIDS.some(x=>x.id===k)),min:+v.min||0,pts:+v.pts||0,to:v.to||'',st:{},by:ME?ME.uid:FAM}; if(!c.kids.length) return coach('Dítě pro tuto výzvu nenalezeno.'); saveChal([...CHAL,c],'Výzva zadána.'); logA(`${mg('zadal','zadala')} výzvu „${c.title}“`) }
+  else if(a==='chpreset'){ const v=(window.VYZVY||[]).find(x=>x.id===b.dataset.id); if(!v||CHAL.some(c=>c.id===v.id)) return; const c={id:v.id,title:v.title,desc:v.desc,type:v.type||'once',days:v.days||1,quiz:v.quiz||[],kids:vKids(v).filter(k=>KIDS.some(x=>x.id===k)),min:+v.min||0,pts:+v.pts||0,to:v.to||'',st:{},by:ME?ME.uid:FAM}; if(!c.kids.length) return coach('Dítě pro tuto výzvu nenalezeno.'); saveChal([...CHAL,c],'Výzva zadána.'); logA(`${mg('zadal','zadala')} výzvu „${c.title}“`) }
   else if(a==='chdel'){ if(!b.dataset.ok){ b.dataset.ok='1'; b.textContent='Opravdu smazat?'; b.classList.add('warn'); return } saveChal(CHAL.filter(c=>c.id!==b.dataset.id),'Challenge smazána.') }
   else if(a==='chnew') chNewView();
   else if(a==='bigrace'){ T='ALL'; start('zavod') }
