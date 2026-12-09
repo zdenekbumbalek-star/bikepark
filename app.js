@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-04a';
+const VER = '2026-12-09a';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -211,7 +211,7 @@ const progHTML = i => `<div class="prog"><span>${i}/${total()}</span><div class=
 function drawQ(){
   const it=R.items[R.i]; let h=progHTML(R.i);
   if(it.kind==='gap') h+=`<div class="q ${it.sent?'sent':''}" id="qq">${esc(it.pre)}<span class="gap">_</span>${esc(it.post)}</div><div class="choices"><button class="btn big" data-a="i">i / í</button><button class="btn big" data-a="y">y / ý</button></div>`;
-  else if(it.kind==='koren') h+=`<div class="q" id="qq">${esc(it.pre)}<span class="gap">_</span>${esc(it.post)}</div><p class="mut small">1. Z jakého slova to pochází?</p><div class="choices three" id="k1">${R.roots.map(r=>`<button class="btn" data-a="r:${esc(r)}">${esc(r)}</button>`).join('')}</div><div id="k2"></div>`;
+  else if(it.kind==='koren') h+=`<div class="q" id="qq">${esc(it.pre)}<span class="gap">_</span>${esc(it.post)}</div><p class="mut small">1. Z jakého slova to pochází?</p><div class="choices ${R.roots.length>4?'many':'three'}" id="k1">${R.roots.map(r=>`<button class="btn" data-a="r:${esc(r)}">${esc(r)}</button>`).join('')}</div><div id="k2"></div>`;
   else if(it.kind==='quiz') h+=`${it.svg?`<div class="qimg">${it.svg}</div>`:''}<div class="q sent">${esc(it.q)}</div><div class="choices three">${it.opts.map((o,i)=>`<button class="btn" data-a="o:${i}">${esc(o)}</button>`).join('')}</div>`;
   else h+=`<div class="q">${esc(it.w)}</div><div class="choices three"><button class="btn" data-a="v">Vyjmenované slovo</button><button class="btn" data-a="p">Příbuzné slovo</button><button class="btn" data-a="j">Jiné slovo (píše se i)</button></div>`;
   $('#qa').innerHTML = h + '<div id="fb"></div>';
