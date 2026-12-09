@@ -11,7 +11,7 @@ const fb = initializeApp({
   appId: "1:474996592739:web:f7eba24477648e2b3de856"
 });
 const auth = getAuth(fb), db = getFirestore(fb);
-const VER = '2026-12-09a';
+const VER = '2026-12-09b';
 
 /* ---------- obsah a motivy ---------- */
 const OB = window.OBSAH || {};
@@ -581,7 +581,7 @@ const tDone = (e,t,st,thr) => t.challenges.filter(c=>chOk(e,t,c,st,thr)).length;
 function eProg(e,c=ECONF,st=S,thr=CFG.thr){ let d=0,n=0; for(const t of eTopics(e,c)){ d+=tDone(e,t,st,thr); n+=t.challenges.length } return {d,n,all:n>0&&d===n} }
 const isDone = (e,c=ECONF) => !!(c.done&&c.done[e.id]);
 const isArch = (e,c=ECONF) => isPub(e,c)&&(isDone(e,c)||today()>e.to);
-const curEtapa = () => myIdx().filter(e=>isPub(e)&&!isDone(e)&&today()<=e.to).sort((a,b)=>a.from<b.from?-1:1)[0];
+const curEtapa = () => myIdx().filter(e=>isPub(e)&&!isDone(e)&&today()<=e.to&&e.from<=today()).sort((a,b)=>a.from<b.from?-1:1)[0];
 const pastEtapy = () => myIdx().filter(e=>isArch(e));
 function creditAll(){
   S.et=S.et||{}; S.chPaid=S.chPaid||{}; let changed=false; const notes=[];
